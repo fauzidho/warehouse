@@ -113,11 +113,16 @@ class FirebaseController extends Controller
                         );
                     }
 
-                    $match = !empty($it['id']) ? ['id' => $it['id']] : ['name' => $it['name']];
+                    $locationId = !empty($it['location_id'])
+                        ? $it['location_id']
+                        : (\App\Models\Location::where('name', $it['location'] ?? '')->value('id') ?? \App\Models\Location::mainId());
+
+                    $match = !empty($it['id']) ? ['id' => $it['id']] : ['name' => $it['name'], 'location_id' => $locationId];
                     Item::updateOrCreate(
                         $match,
                         [
                             'category_id' => $category->id,
+                            'location_id' => $locationId,
                             'name' => $it['name'],
                             'unit' => $it['unit'] ?? 'pcs',
                             'minimum_stock' => $it['minimum_stock'] ?? 5,

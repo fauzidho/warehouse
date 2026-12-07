@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToLocation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class StockTransaction extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToLocation;
 
     protected $fillable = [
         'transaction_code',
@@ -15,6 +16,7 @@ class StockTransaction extends Model
         'date',
         'supplier_id',
         'user_id',
+        'location_id',
         'destination_or_reason',
         'reference_number',
         'notes',
@@ -31,6 +33,12 @@ class StockTransaction extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (StockTransaction $transaction) {
+            if (empty($transaction->location_id)) {
+                $transaction->location_id = Location::mainId();
+            }
+        });
+
         static::saved(function (StockTransaction $transaction) {
             try {
                 app(\App\Services\FirestoreService::class)->syncTransaction($transaction);
@@ -57,7 +65,7 @@ class StockTransaction extends Model
 
     public function getTypeBadgeAttribute(): array
     {
-        return match($this->type) {
+        return match ($this->type) {
             'in' => [
                 'label' => 'Stok Masuk',
                 'bg' => 'bg-zinc-800/90 text-zinc-300 border-zinc-700/70',

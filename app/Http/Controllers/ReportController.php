@@ -8,6 +8,7 @@ use App\Models\StockTransaction;
 use App\Models\StockTransactionItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ReportController extends Controller
 {
@@ -17,11 +18,14 @@ class ReportController extends Controller
         $endDate = $request->input('end_date', Carbon::now()->toDateString());
         $categoryId = $request->input('category_id');
         $type = $request->input('type'); // in, out, adjustment, or all
+        $user = Auth::user();
 
-        $query = StockTransactionItem::with(['transaction.user', 'transaction.supplier', 'item.category'])
-            ->whereHas('transaction', function ($q) use ($startDate, $endDate, $type) {
-                $q->whereDate('date', '>=', $startDate)
-                  ->whereDate('date', '<=', $endDate);
+        $query = StockTransactionItem::with(['transaction.user', 'transaction.supplier', 'transaction.locationModel', 'item.category'])
+            ->accessibleBy($user)
+            ->whereHas('transaction', function ($q) use ($startDate, $endDate, $type, $user) {
+                $q->accessibleBy($user)
+                  ->whereDate('date', '>=', $startDate)
+                    ->whereDate('date', '<=', $endDate);
                 if ($type) {
                     $q->where('type', $type);
                 }
@@ -41,10 +45,12 @@ class ReportController extends Controller
             ->withQueryString();
 
         // Rekapitulasi Summary
-        $summaryQuery = StockTransactionItem::whereHas('transaction', function ($q) use ($startDate, $endDate) {
-            $q->whereDate('date', '>=', $startDate)
-              ->whereDate('date', '<=', $endDate);
-        });
+        $summaryQuery = StockTransactionItem::accessibleBy($user)
+            ->whereHas('transaction', function ($q) use ($startDate, $endDate, $user) {
+                $q->accessibleBy($user)
+                  ->whereDate('date', '>=', $startDate)
+                  ->whereDate('date', '<=', $endDate);
+            });
 
         if ($categoryId) {
             $summaryQuery->whereHas('item', fn($q) => $q->where('category_id', $categoryId));
@@ -78,11 +84,14 @@ class ReportController extends Controller
         $endDate = $request->input('end_date', Carbon::now()->toDateString());
         $categoryId = $request->input('category_id');
         $type = $request->input('type');
+        $user = Auth::user();
 
-        $query = StockTransactionItem::with(['transaction.user', 'transaction.supplier', 'item.category'])
-            ->whereHas('transaction', function ($q) use ($startDate, $endDate, $type) {
-                $q->whereDate('date', '>=', $startDate)
-                  ->whereDate('date', '<=', $endDate);
+        $query = StockTransactionItem::with(['transaction.user', 'transaction.supplier', 'transaction.locationModel', 'item.category'])
+            ->accessibleBy($user)
+            ->whereHas('transaction', function ($q) use ($startDate, $endDate, $type, $user) {
+                $q->accessibleBy($user)
+                  ->whereDate('date', '>=', $startDate)
+                    ->whereDate('date', '<=', $endDate);
                 if ($type) {
                     $q->where('type', $type);
                 }

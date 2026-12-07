@@ -31,33 +31,35 @@ class FirestoreService
             return ['booleanValue' => $val];
         }
         if (is_int($val)) {
-            return ['integerValue' => (string)$val];
+            return ['integerValue' => (string) $val];
         }
         if (is_float($val)) {
             return ['doubleValue' => $val];
         }
         if (is_numeric($val)) {
-            if (str_contains((string)$val, '.')) {
-                return ['doubleValue' => (float)$val];
+            if (str_contains((string) $val, '.')) {
+                return ['doubleValue' => (float) $val];
             }
-            return ['integerValue' => (string)$val];
+            return ['integerValue' => (string) $val];
         }
-        return ['stringValue' => (string)$val];
+        return ['stringValue' => (string) $val];
     }
 
     public function syncItem(Item $item): bool
     {
         try {
-            $item->loadMissing('category');
+            $item->loadMissing(['category', 'locationModel']);
             $fields = [
                 'id' => $this->formatValue($item->id),
                 'name' => $this->formatValue($item->name),
                 'category_id' => $this->formatValue($item->category_id),
                 'category_name' => $this->formatValue($item->category?->name ?? ''),
+                'location_id' => $this->formatValue($item->location_id),
+                'location' => $this->formatValue($item->location ?? 'Gudang Utama (Pusat)'),
                 'unit' => $this->formatValue($item->unit),
-                'current_stock' => $this->formatValue((float)$item->current_stock),
-                'minimum_stock' => $this->formatValue((float)$item->minimum_stock),
-                'cost_price' => $this->formatValue((float)$item->cost_price),
+                'current_stock' => $this->formatValue((float) $item->current_stock),
+                'minimum_stock' => $this->formatValue((float) $item->minimum_stock),
+                'cost_price' => $this->formatValue((float) $item->cost_price),
                 'description' => $this->formatValue($item->description ?? ''),
                 'updatedAt' => ['timestampValue' => now()->toISOString()],
             ];
@@ -156,9 +158,9 @@ class FirestoreService
                 'id' => $this->formatValue($transaction->id),
                 'transaction_code' => $this->formatValue($transaction->transaction_code),
                 'type' => $this->formatValue($transaction->type),
-                'date' => $this->formatValue($transaction->date?->format('Y-m-d') ?? (string)$transaction->date),
+                'date' => $this->formatValue($transaction->date?->format('Y-m-d') ?? (string) $transaction->date),
                 'destination_or_reason' => $this->formatValue($transaction->destination_or_reason ?? ''),
-                'total_cost' => $this->formatValue((float)$transaction->total_cost),
+                'total_cost' => $this->formatValue((float) $transaction->total_cost),
                 'updatedAt' => ['timestampValue' => now()->toISOString()],
             ];
 
@@ -179,11 +181,11 @@ class FirestoreService
             $type = array_key_first($valObj);
             $val = $valObj[$type];
             if ($type === 'integerValue') {
-                $data[$key] = (int)$val;
+                $data[$key] = (int) $val;
             } elseif ($type === 'doubleValue') {
-                $data[$key] = (float)$val;
+                $data[$key] = (float) $val;
             } elseif ($type === 'booleanValue') {
-                $data[$key] = (bool)$val;
+                $data[$key] = (bool) $val;
             } else {
                 $data[$key] = $val;
             }
@@ -223,7 +225,8 @@ class FirestoreService
         // 1. Categories
         Category::withoutEvents(function () use ($categories, &$importedCategories) {
             foreach ($categories as $cat) {
-                if (empty($cat['name'])) continue;
+                if (empty($cat['name']))
+                    continue;
                 $slug = $cat['slug'] ?? \Illuminate\Support\Str::slug($cat['name']);
                 $model = !empty($cat['id']) ? Category::find($cat['id']) : Category::where('slug', $slug)->first();
                 if (!$model) {
@@ -244,7 +247,8 @@ class FirestoreService
         // 2. Suppliers
         Supplier::withoutEvents(function () use ($suppliers, &$importedSuppliers) {
             foreach ($suppliers as $sup) {
-                if (empty($sup['name'])) continue;
+                if (empty($sup['name']))
+                    continue;
                 $model = !empty($sup['id']) ? Supplier::find($sup['id']) : Supplier::where('name', $sup['name'])->first();
                 if (!$model) {
                     $model = new Supplier();
@@ -265,7 +269,8 @@ class FirestoreService
         // 3. Items
         Item::withoutEvents(function () use ($items, &$importedItems) {
             foreach ($items as $it) {
-                if (empty($it['name'])) continue;
+                if (empty($it['name']))
+                    continue;
                 $categoryId = $it['category_id'] ?? null;
                 if (!$categoryId && !empty($it['category_name'])) {
                     $cat = Category::firstOrCreate(
@@ -287,6 +292,9 @@ class FirestoreService
                     }
                 }
                 $model->category_id = $categoryId;
+                $model->location_id = !empty($it['location_id'])
+                    ? (int) $it['location_id']
+                    : (\App\Models\Location::where('name', $it['location'] ?? '')->value('id') ?? \App\Models\Location::mainId());
                 $model->name = $it['name'];
                 $model->unit = $it['unit'] ?? 'pcs';
                 $model->minimum_stock = $it['minimum_stock'] ?? 5;
@@ -302,7 +310,8 @@ class FirestoreService
         $defaultUserId = \App\Models\User::first()?->id ?? 1;
         StockTransaction::withoutEvents(function () use ($transactions, $defaultUserId, &$importedTransactions) {
             foreach ($transactions as $tx) {
-                if (empty($tx['transaction_code'])) continue;
+                if (empty($tx['transaction_code']))
+                    continue;
                 $model = StockTransaction::where('transaction_code', $tx['transaction_code'])->first();
                 if (!$model) {
                     $model = new StockTransaction();
@@ -335,22 +344,26 @@ class FirestoreService
 
         $cCount = 0;
         foreach ($categories as $c) {
-            if ($this->syncCategory($c)) $cCount++;
+            if ($this->syncCategory($c))
+                $cCount++;
         }
 
         $sCount = 0;
         foreach ($suppliers as $s) {
-            if ($this->syncSupplier($s)) $sCount++;
+            if ($this->syncSupplier($s))
+                $sCount++;
         }
 
         $iCount = 0;
         foreach ($items as $i) {
-            if ($this->syncItem($i)) $iCount++;
+            if ($this->syncItem($i))
+                $iCount++;
         }
 
         $tCount = 0;
         foreach ($transactions as $t) {
-            if ($this->syncTransaction($t)) $tCount++;
+            if ($this->syncTransaction($t))
+                $tCount++;
         }
 
         return [

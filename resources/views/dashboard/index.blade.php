@@ -352,7 +352,12 @@
                                         <div class="text-zinc-200 text-[11px] flex items-center gap-1.5">
                                             <span class="text-amber-500 font-bold">&bull;</span>
                                             <span class="font-medium text-white">{{ $ti->item->name ?? 'Bahan' }}</span>
-                                            <span class="text-amber-400 font-mono text-[10px]">({{ number_format($ti->quantity, 1, ',', '.') }} {{ $ti->item->unit ?? '' }})</span>
+                                            @php
+                                                $fmtDashQty = (float)$ti->quantity == (int)$ti->quantity
+                                                    ? number_format($ti->quantity, 0, ',', '.')
+                                                    : rtrim(rtrim(number_format($ti->quantity, 2, ',', '.'), '0'), ',');
+                                            @endphp
+                                            <span class="text-amber-400 font-mono text-[10px]">({{ $fmtDashQty }} {{ $ti->item->unit ?? '' }})</span>
                                         </div>
                                     @empty
                                         <div class="text-zinc-500 text-[10.5px] italic flex items-center gap-1">

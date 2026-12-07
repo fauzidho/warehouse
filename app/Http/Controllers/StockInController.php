@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockTransaction;
 use App\Models\StockTransactionItem;
 use App\Models\Supplier;
@@ -10,21 +11,23 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class StockInController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StockTransaction::with(['supplier', 'user', 'items.item'])
+        $query = StockTransaction::with(['supplier', 'user', 'items.item', 'locationModel'])
+            ->accessibleBy(Auth::user())
             ->where('type', 'in');
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('transaction_code', 'like', "%{$search}%")
-                  ->orWhere('reference_number', 'like', "%{$search}%")
-                  ->orWhere('destination_or_reason', 'like', "%{$search}%")
-                  ->orWhereHas('supplier', fn($sq) => $sq->where('name', 'like', "%{$search}%"));
+                    ->orWhere('reference_number', 'like', "%{$search}%")
+                    ->orWhere('destination_or_reason', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', fn($sq) => $sq->where('name', 'like', "%{$search}%"));
             });
         }
 
@@ -43,7 +46,10 @@ class StockInController extends Controller
     public function create()
     {
         $suppliers = Supplier::orderBy('name')->get();
-        $items = Item::with('category')->orderBy('name')->get();
+        $items = Item::with(['category', 'locationModel'])
+            ->accessibleBy(Auth::user())
+            ->orderBy('name')
+            ->get();
         $today = Carbon::today()->toDateString();
 
         return view('stock_in.create', compact('suppliers', 'items', 'today'));
@@ -51,6 +57,7 @@ class StockInController extends Controller
 
     public function store(Request $request)
     {
+        $user = Auth::user();
         $validated = $request->validate([
             'date' => ['required', 'date'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
@@ -65,7 +72,21 @@ class StockInController extends Controller
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
-        return DB::transaction(function () use ($validated) {
+        foreach ($validated['items'] as $it) {
+            $item = Item::find($it['item_id']);
+            if ($item && !$user->canAccessLocationId($item->location_id)) {
+                return back()->withInput()->withErrors([
+                    'items' => "Akses ditolak: {$item->name} bukan milik lokasi {$user->assignedLocation()}.",
+                ]);
+            }
+        }
+
+        $firstItem = Item::find($validated['items'][0]['item_id']);
+        $txLocationId = $user->isAdmin()
+            ? ($firstItem?->location_id ?? Location::mainId())
+            : $user->assignedLocationId();
+
+        return DB::transaction(function () use ($validated, $txLocationId) {
             $datePrefix = Carbon::parse($validated['date'])->format('Ymd');
             $latestTx = StockTransaction::where('type', 'in')
                 ->where('transaction_code', 'like', "IN-{$datePrefix}-%")
@@ -84,6 +105,7 @@ class StockInController extends Controller
                 'date' => $validated['date'],
                 'supplier_id' => $validated['supplier_id'] ?? null,
                 'user_id' => Auth::id(),
+                'location_id' => $txLocationId,
                 'destination_or_reason' => $validated['destination_or_reason'],
                 'reference_number' => $validated['reference_number'] ?? null,
                 'notes' => $validated['notes'] ?? null,
@@ -92,10 +114,12 @@ class StockInController extends Controller
 
             foreach ($validated['items'] as $itemData) {
                 $subtotal = $itemData['quantity'] * $itemData['unit_cost'];
+                $item = Item::find($itemData['item_id']);
 
                 StockTransactionItem::create([
                     'stock_transaction_id' => $transaction->id,
                     'item_id' => $itemData['item_id'],
+                    'location_id' => $item?->location_id ?? $txLocationId,
                     'quantity' => $itemData['quantity'],
                     'unit_cost' => $itemData['unit_cost'],
                     'subtotal' => $subtotal,
@@ -104,7 +128,6 @@ class StockInController extends Controller
                 ]);
 
                 // Update Item current_stock and cost_price
-                $item = Item::find($itemData['item_id']);
                 if ($item) {
                     $item->current_stock += $itemData['quantity'];
                     if ($itemData['unit_cost'] > 0) {
@@ -121,7 +144,9 @@ class StockInController extends Controller
 
     public function show(StockTransaction $stockIn)
     {
-        $stockIn->load(['supplier', 'user', 'items.item.category']);
+        Gate::authorize('view', $stockIn);
+
+        $stockIn->load(['supplier', 'user', 'locationModel', 'items.item.category']);
 
         return view('stock_in.show', compact('stockIn'));
     }

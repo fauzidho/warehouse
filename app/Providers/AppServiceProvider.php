@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Item;
+use App\Models\StockTransaction;
+use App\Policies\ItemPolicy;
+use App\Policies\StockTransactionPolicy;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Illuminate\Pagination\Paginator::useTailwind();
+        Gate::policy(Item::class, ItemPolicy::class);
+        Gate::policy(StockTransaction::class, StockTransactionPolicy::class);
 
         // Force HTTPS in production / Vercel to prevent Mixed Content blocking of CSS/JS
         if (app()->environment('production') || env('VERCEL') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) {
@@ -56,7 +64,9 @@ class AppServiceProvider extends ServiceProvider
         view()->composer('*', function ($view) {
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('items')) {
-                    $lowCount = \App\Models\Item::whereColumn('current_stock', '<=', 'minimum_stock')->count();
+                    $lowCount = Item::accessibleBy(Auth::user())
+                        ->whereColumn('current_stock', '<=', 'minimum_stock')
+                        ->count();
                     $view->with('globalLowStockCount', $lowCount);
                     return;
                 }

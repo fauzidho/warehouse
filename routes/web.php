@@ -44,7 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/print', [ReportController::class, 'print'])->name('reports.print');
 
     // Items Management (Create, Edit, Delete, Import) - Admin only
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:admin,admin_gudang')->group(function () {
         Route::get('/items/create', [ItemController::class, 'create'])->name('items.create');
         Route::post('/items', [ItemController::class, 'store'])->name('items.store');
         Route::post('/items/import', [ItemController::class, 'import'])->name('items.import');
@@ -58,7 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
 
     // Admin-Only Routes for Masters
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:admin,admin_gudang')->group(function () {
         // Master Categories
         Route::resource('categories', CategoryController::class)->only(['index', 'store', 'update', 'destroy']);
 

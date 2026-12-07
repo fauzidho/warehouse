@@ -192,7 +192,8 @@
                 warning.classList.remove('text-zinc-400');
                 warning.classList.add('text-rose-400');
             } else {
-                warning.textContent = `Sisa setelah pemakaian: ${(item.current_stock - requestedQty).toFixed(1)} ${item.unit}`;
+                const remaining = Number((item.current_stock - requestedQty).toFixed(2));
+                warning.textContent = `Sisa setelah pemakaian: ${remaining} ${item.unit}`;
                 warning.classList.remove('text-rose-400');
                 warning.classList.add('text-emerald-400');
             }
@@ -337,7 +338,7 @@
                         <option value="">-- Pilih Bahan Baku --</option>
                         ${itemsData.map(it => `<option value="${it.id}" ${it.id == selectedItemId ? 'selected' : ''}>${it.name} - Tersedia: ${it.current_stock} ${it.unit}</option>`).join('')}
                     </select>
-                    <div class="item-stock-warning text-[11px] text-zinc-400 font-medium mt-1">${matchedItem ? `Sisa setelah pemakaian: ${(matchedItem.current_stock - qty).toFixed(1)} ${matchedItem.unit}` : ''}</div>
+                    <div class="item-stock-warning text-[11px] text-zinc-400 font-medium mt-1">${matchedItem ? `Sisa setelah pemakaian: ${Number((matchedItem.current_stock - qty).toFixed(2))} ${matchedItem.unit}` : ''}</div>
                 </td>
                 <td class="py-3 px-2">
                     <div class="flex items-center gap-1">

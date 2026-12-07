@@ -4,22 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockTransactionItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class ItemController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Item::with('category');
+        $user = Auth::user();
+        $query = Item::with(['category', 'locationModel'])->accessibleBy($user);
+
+        if ($user && $user->isAdmin()) {
+            $locationFilter = $request->input('location_id', $request->input('location'));
+            $query->forLocation($locationFilter);
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -30,7 +39,7 @@ class ItemController extends Controller
         if ($request->filled('status')) {
             if ($request->status === 'low') {
                 $query->whereColumn('current_stock', '<=', 'minimum_stock')
-                      ->where('current_stock', '>', 0);
+                    ->where('current_stock', '>', 0);
             } elseif ($request->status === 'out') {
                 $query->where('current_stock', '<=', 0);
             } elseif ($request->status === 'safe') {
@@ -47,13 +56,17 @@ class ItemController extends Controller
     public function create()
     {
         $categories = Category::orderBy('name')->get();
-        return view('items.create', compact('categories'));
+        $locations = Location::orderBy('id')->get();
+        return view('items.create', compact('categories', 'locations'));
     }
 
     public function store(Request $request)
     {
+        $this->resolveLocationInput($request);
+
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
+            'location_id' => ['required', 'integer', 'exists:locations,id'],
             'name' => ['required', 'string', 'max:255'],
             'unit' => ['required', 'string', 'max:50'],
             'minimum_stock' => ['required', 'numeric', 'min:0'],
@@ -70,7 +83,9 @@ class ItemController extends Controller
 
     public function show(Item $item)
     {
-        $item->load('category');
+        Gate::authorize('view', $item);
+
+        $item->load(['category', 'locationModel']);
 
         // Kartu stok / Mutasi stok item ini
         $stockHistory = StockTransactionItem::with(['transaction.user', 'transaction.supplier'])
@@ -88,13 +103,17 @@ class ItemController extends Controller
     public function edit(Item $item)
     {
         $categories = Category::orderBy('name')->get();
-        return view('items.edit', compact('item', 'categories'));
+        $locations = Location::orderBy('id')->get();
+        return view('items.edit', compact('item', 'categories', 'locations'));
     }
 
     public function update(Request $request, Item $item)
     {
+        $this->resolveLocationInput($request);
+
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
+            'location_id' => ['required', 'integer', 'exists:locations,id'],
             'name' => ['required', 'string', 'max:255'],
             'unit' => ['required', 'string', 'max:50'],
             'minimum_stock' => ['required', 'numeric', 'min:0'],
@@ -139,20 +158,30 @@ class ItemController extends Controller
                     $headerMap = [];
                     foreach ($header as $idx => $col) {
                         $c = strtolower(trim($col));
-                        if (str_contains($c, 'nama')) $headerMap['name'] = $idx;
-                        elseif (str_contains($c, 'kategori')) $headerMap['category'] = $idx;
-                        elseif (str_contains($c, 'satuan')) $headerMap['unit'] = $idx;
-                        elseif (str_contains($c, 'awal') || str_contains($c, 'stok')) $headerMap['current_stock'] = $idx;
-                        elseif (str_contains($c, 'min')) $headerMap['minimum_stock'] = $idx;
-                        elseif (str_contains($c, 'harga') || str_contains($c, 'beli')) $headerMap['cost_price'] = $idx;
-                        elseif (str_contains($c, 'ket') || str_contains($c, 'deskripsi')) $headerMap['description'] = $idx;
+                        if (str_contains($c, 'nama'))
+                            $headerMap['name'] = $idx;
+                        elseif (str_contains($c, 'kategori'))
+                            $headerMap['category'] = $idx;
+                        elseif (str_contains($c, 'satuan'))
+                            $headerMap['unit'] = $idx;
+                        elseif (str_contains($c, 'awal') || str_contains($c, 'stok'))
+                            $headerMap['current_stock'] = $idx;
+                        elseif (str_contains($c, 'min'))
+                            $headerMap['minimum_stock'] = $idx;
+                        elseif (str_contains($c, 'harga') || str_contains($c, 'beli'))
+                            $headerMap['cost_price'] = $idx;
+                        elseif (str_contains($c, 'ket') || str_contains($c, 'deskripsi'))
+                            $headerMap['description'] = $idx;
+                        elseif (str_contains($c, 'lokasi') || str_contains($c, 'location') || str_contains($c, 'outlet')) $headerMap['location'] = $idx;
                     }
 
                     while (($row = fgetcsv($handle, 1000, ',')) !== false) {
-                        if (empty($row) || !isset($row[$headerMap['name'] ?? 0])) continue;
+                        if (empty($row) || !isset($row[$headerMap['name'] ?? 0]))
+                            continue;
                         $itemsData[] = [
                             'name' => $row[$headerMap['name'] ?? 0] ?? '',
                             'category' => isset($headerMap['category']) ? ($row[$headerMap['category']] ?? '') : '',
+                            'location' => isset($headerMap['location']) ? ($row[$headerMap['location']] ?? '') : '',
                             'unit' => isset($headerMap['unit']) ? ($row[$headerMap['unit']] ?? 'pcs') : 'pcs',
                             'current_stock' => isset($headerMap['current_stock']) ? ($row[$headerMap['current_stock']] ?? 0) : 0,
                             'minimum_stock' => isset($headerMap['minimum_stock']) ? ($row[$headerMap['minimum_stock']] ?? 5) : 5,
@@ -187,7 +216,8 @@ class ItemController extends Controller
 
             foreach ($itemsData as $row) {
                 $name = trim($row['name'] ?? '');
-                if (!$name) continue;
+                if (!$name)
+                    continue;
 
                 $categoryName = trim($row['category'] ?? '');
                 if (!$categoryName) {
@@ -206,19 +236,27 @@ class ItemController extends Controller
 
                 $category = $categories[$catKey];
                 $unit = trim($row['unit'] ?? 'pcs');
-                if (!$unit) $unit = 'pcs';
+                if (!$unit)
+                    $unit = 'pcs';
 
                 $currentStock = isset($row['current_stock']) ? floatval(str_replace(',', '.', $row['current_stock'])) : 0;
                 $minimumStock = isset($row['minimum_stock']) ? floatval(str_replace(',', '.', $row['minimum_stock'])) : 5;
                 $costPrice = isset($row['cost_price']) ? floatval(preg_replace('/[^0-9.]/', '', str_replace(',', '.', $row['cost_price']))) : 0;
                 $description = trim($row['description'] ?? '');
+                $locationRaw = trim((string) ($row['location'] ?? ''));
+                $locationId = (!empty($row['location_id']) && Location::whereKey($row['location_id'])->exists())
+                    ? (int) $row['location_id']
+                    : (Location::where('name', $locationRaw)->orWhere('code', $locationRaw)->value('id') ?? Location::mainId());
 
-                // Cek apakah item sudah ada berdasarkan nama (case-insensitive)
-                $existing = Item::whereRaw('LOWER(name) = ?', [strtolower($name)])->first();
+                // Cek apakah item sudah ada berdasarkan nama dan lokasi (case-insensitive)
+                $existing = Item::whereRaw('LOWER(name) = ?', [strtolower($name)])
+                    ->where('location_id', $locationId)
+                    ->first();
 
                 if ($existing) {
                     $existing->update([
                         'category_id' => $category->id,
+                        'location_id' => $locationId,
                         'unit' => $unit,
                         'minimum_stock' => $minimumStock,
                         'cost_price' => $costPrice > 0 ? $costPrice : $existing->cost_price,
@@ -228,6 +266,7 @@ class ItemController extends Controller
                 } else {
                     Item::create([
                         'category_id' => $category->id,
+                        'location_id' => $locationId,
                         'name' => $name,
                         'unit' => $unit,
                         'current_stock' => max(0, $currentStock),
@@ -252,5 +291,18 @@ class ItemController extends Controller
         }
 
         return redirect()->route('items.index')->with('success', $message);
+    }
+
+    private function resolveLocationInput(Request $request): void
+    {
+        if (!$request->filled('location_id')) {
+            $locId = null;
+            if ($request->filled('location')) {
+                $locId = Location::where('name', $request->input('location'))
+                    ->orWhere('code', $request->input('location'))
+                    ->value('id');
+            }
+            $request->merge(['location_id' => $locId ?? Location::mainId()]);
+        }
     }
 }

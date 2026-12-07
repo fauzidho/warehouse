@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToLocation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Item extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToLocation;
 
     protected $fillable = [
         'category_id',
+        'location_id',
         'name',
         'unit',
         'minimum_stock',
@@ -30,6 +32,12 @@ class Item extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Item $item) {
+            if (empty($item->location_id)) {
+                $item->location_id = Location::mainId();
+            }
+        });
+
         static::saved(function (Item $item) {
             try {
                 app(\App\Services\FirestoreService::class)->syncItem($item);

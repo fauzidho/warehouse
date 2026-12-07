@@ -3,26 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockTransaction;
 use App\Models\StockTransactionItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class StockOutController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StockTransaction::with(['user', 'items.item'])
+        $query = StockTransaction::with(['user', 'items.item', 'locationModel'])
+            ->accessibleBy(Auth::user())
             ->where('type', 'out');
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('transaction_code', 'like', "%{$search}%")
-                  ->orWhere('reference_number', 'like', "%{$search}%")
-                  ->orWhere('destination_or_reason', 'like', "%{$search}%");
+                    ->orWhere('reference_number', 'like', "%{$search}%")
+                    ->orWhere('destination_or_reason', 'like', "%{$search}%");
             });
         }
 
@@ -40,7 +43,11 @@ class StockOutController extends Controller
 
     public function create()
     {
-        $items = Item::with('category')->where('current_stock', '>', 0)->orderBy('name')->get();
+        $items = Item::with(['category', 'locationModel'])
+            ->accessibleBy(Auth::user())
+            ->where('current_stock', '>', 0)
+            ->orderBy('name')
+            ->get();
         $today = Carbon::today()->toDateString();
 
         $destinations = [
@@ -57,6 +64,7 @@ class StockOutController extends Controller
 
     public function store(Request $request)
     {
+        $user = Auth::user();
         $validated = $request->validate([
             'date' => ['required', 'date'],
             'destination_or_reason' => ['required', 'string', 'max:255'],
@@ -68,9 +76,14 @@ class StockOutController extends Controller
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
-        // Cek stok tiap item sebelum eksekusi
+        // Cek lokasi & stok tiap item sebelum eksekusi
         foreach ($validated['items'] as $it) {
             $item = Item::find($it['item_id']);
+            if ($item && !$user->canAccessLocationId($item->location_id)) {
+                return back()->withInput()->withErrors([
+                    'items' => "Akses ditolak: {$item->name} bukan milik lokasi {$user->assignedLocation()}.",
+                ]);
+            }
             if ($item && $item->current_stock < $it['quantity']) {
                 return back()->withInput()->withErrors([
                     'items' => "Stok untuk {$item->name} tidak mencukupi! Tersedia: {$item->current_stock} {$item->unit}, diminta: {$it['quantity']} {$item->unit}."
@@ -78,7 +91,12 @@ class StockOutController extends Controller
             }
         }
 
-        return DB::transaction(function () use ($validated) {
+        $firstItem = Item::find($validated['items'][0]['item_id']);
+        $txLocationId = $user->isAdmin()
+            ? ($firstItem?->location_id ?? Location::mainId())
+            : $user->assignedLocationId();
+
+        return DB::transaction(function () use ($validated, $txLocationId) {
             $datePrefix = Carbon::parse($validated['date'])->format('Ymd');
             $latestTx = StockTransaction::where('type', 'out')
                 ->where('transaction_code', 'like', "OUT-{$datePrefix}-%")
@@ -97,6 +115,7 @@ class StockOutController extends Controller
                 'type' => 'out',
                 'date' => $validated['date'],
                 'user_id' => Auth::id(),
+                'location_id' => $txLocationId,
                 'destination_or_reason' => $validated['destination_or_reason'],
                 'reference_number' => $validated['reference_number'] ?? null,
                 'notes' => $validated['notes'] ?? null,
@@ -110,6 +129,7 @@ class StockOutController extends Controller
                 StockTransactionItem::create([
                     'stock_transaction_id' => $transaction->id,
                     'item_id' => $itemData['item_id'],
+                    'location_id' => $item->location_id ?? $txLocationId,
                     'quantity' => $itemData['quantity'],
                     'unit_cost' => $item->cost_price ?? 0,
                     'subtotal' => $subtotal,
@@ -131,7 +151,9 @@ class StockOutController extends Controller
 
     public function show(StockTransaction $stockOut)
     {
-        $stockOut->load(['user', 'items.item.category']);
+        Gate::authorize('view', $stockOut);
+
+        $stockOut->load(['user', 'locationModel', 'items.item.category']);
 
         return view('stock_out.show', compact('stockOut'));
     }

@@ -36,8 +36,8 @@
                     </div>
                 </div>
                 <div class="text-xs text-zinc-400 mt-2">
-                    <p>Jl. Kaliurang KM 5.5, Yogyakarta</p>
-                    <p>supply@halfkopi.com &bull; 0812-3456-7890</p>
+                    <p>Alamat: -</p>
+                    <p>Kontak: -</p>
                 </div>
             </div>
 

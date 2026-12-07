@@ -111,8 +111,8 @@
     <div class="header">
         <div>
             <div class="brand">HALF KOPI</div>
-            <div class="subbrand">Gudang & Central Supply Chain &bull; Jl. Kaliurang KM 5.5, Yogyakarta</div>
-            <div class="subbrand">Email: supply@halfkopi.com &bull; Telp: 0812-3456-7890</div>
+            <div class="subbrand">Gudang & Central Supply Chain &bull; Alamat: -</div>
+            <div class="subbrand">Kontak: -</div>
         </div>
         <div class="title">
             <h2>Laporan Rekapitulasi Mutasi Stok</h2>
