@@ -2,11 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
-use App\Models\Item;
 use App\Models\Location;
-use App\Models\StockTransaction;
-use App\Models\StockTransactionItem;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database with 1 Gudang Utama, 5 Outlets, and username-based accounts (tanpa email).
+     * Seed only master locations (1 Gudang Utama + 5 Outlets) and outlet user accounts (tanpa data dummy).
      */
     public function run(): void
     {
@@ -51,6 +47,13 @@ class DatabaseSeeder extends Seeder
             ->delete();
 
         $accounts = [
+            [
+                'username' => 'admin_utama',
+                'name' => 'Admin Utama (WMS & POS)',
+                'role' => 'admin_utama',
+                'location_code' => 'GUDANG-UTAMA',
+                'phone' => '0812-0000-0000',
+            ],
             [
                 'username' => 'admin_gudang',
                 'name' => 'Admin Gudang Utama',
@@ -93,6 +96,41 @@ class DatabaseSeeder extends Seeder
                 'location_code' => 'OUTLET-5',
                 'phone' => '0811-1001-0005',
             ],
+            [
+                'username' => 'kasir_kemang',
+                'name' => 'Kasir Outlet 1 - Kemang',
+                'role' => 'kasir',
+                'location_code' => 'OUTLET-1',
+                'phone' => '0811-2001-0001',
+            ],
+            [
+                'username' => 'kasir_sudirman',
+                'name' => 'Kasir Outlet 2 - Sudirman',
+                'role' => 'kasir',
+                'location_code' => 'OUTLET-2',
+                'phone' => '0811-2001-0002',
+            ],
+            [
+                'username' => 'kasir_senopati',
+                'name' => 'Kasir Outlet 3 - Senopati',
+                'role' => 'kasir',
+                'location_code' => 'OUTLET-3',
+                'phone' => '0811-2001-0003',
+            ],
+            [
+                'username' => 'kasir_bintaro',
+                'name' => 'Kasir Outlet 4 - Bintaro',
+                'role' => 'kasir',
+                'location_code' => 'OUTLET-4',
+                'phone' => '0811-2001-0004',
+            ],
+            [
+                'username' => 'kasir_kelapagading',
+                'name' => 'Kasir Outlet 5 - Kelapa Gading',
+                'role' => 'kasir',
+                'location_code' => 'OUTLET-5',
+                'phone' => '0811-2001-0005',
+            ],
         ];
 
         foreach ($accounts as $account) {
@@ -108,68 +146,6 @@ class DatabaseSeeder extends Seeder
                     'is_active' => true,
                 ]
             );
-        }
-
-        // Seed contoh data bahan baku & mutasi dengan nilai desimal (kg) jika inventori masih kosong
-        if (Item::count() === 0) {
-            $coffeeCat = Category::firstOrCreate(
-                ['slug' => 'biji-kopi'],
-                ['name' => 'Biji Kopi', 'description' => 'Roasted beans dan bahan baku espresso', 'icon' => 'coffee']
-            );
-
-            $mainId = $locations['GUDANG-UTAMA']->id;
-            $adminId = User::where('username', 'admin_gudang')->value('id');
-
-            $beans = Item::create([
-                'category_id' => $coffeeCat->id,
-                'location_id' => $mainId,
-                'name' => 'Aceh Gayo Wine',
-                'unit' => 'kg',
-                'minimum_stock' => 0.50,
-                'current_stock' => 2.25,
-                'cost_price' => 180000,
-                'description' => 'Single origin roasted beans (satuan kg desimal)',
-            ]);
-
-            $txIn = StockTransaction::create([
-                'transaction_code' => 'IN-' . date('Ymd') . '-0001',
-                'type' => 'in',
-                'date' => now()->toDateString(),
-                'user_id' => $adminId,
-                'location_id' => $mainId,
-                'destination_or_reason' => 'Stok Awal Biji Kopi',
-                'reference_number' => 'SEED-IN-01',
-                'total_cost' => 2.75 * 180000,
-            ]);
-
-            StockTransactionItem::create([
-                'stock_transaction_id' => $txIn->id,
-                'item_id' => $beans->id,
-                'location_id' => $mainId,
-                'quantity' => 2.75,
-                'unit_cost' => 180000,
-                'subtotal' => 2.75 * 180000,
-            ]);
-
-            $txOut = StockTransaction::create([
-                'transaction_code' => 'OUT-' . date('Ymd') . '-0001',
-                'type' => 'out',
-                'date' => now()->toDateString(),
-                'user_id' => $adminId,
-                'location_id' => $mainId,
-                'destination_or_reason' => 'Pemakaian Bar Espresso',
-                'reference_number' => 'SEED-OUT-01',
-                'total_cost' => 0.50 * 180000,
-            ]);
-
-            StockTransactionItem::create([
-                'stock_transaction_id' => $txOut->id,
-                'item_id' => $beans->id,
-                'location_id' => $mainId,
-                'quantity' => 0.50,
-                'unit_cost' => 180000,
-                'subtotal' => 0.50 * 180000,
-            ]);
         }
     }
 }

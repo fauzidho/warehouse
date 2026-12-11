@@ -43,7 +43,7 @@
             flex-direction: column;
             overflow: hidden;
             flex-shrink: 0;
-            transition: margin-left 0.25s ease;
+            transition: margin-left 0.25s ease, transform 0.25s ease;
         }
 
         /* DESKTOP: Collapsed mode (Sidebar menutup halus tanpa menarik/memotong konten) */
@@ -134,7 +134,45 @@
             .sidebar-edge-toggle { display: none !important; }
         }
 
-        /* MOBILE: sidebar jadi fixed overlay */
+        /* MOBILE & TABLET: sidebar jadi fixed overlay */
+        .hamburger {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: #3e231c;
+            border: 1px solid rgba(62, 35, 28, 0.2);
+            color: #d9c4ab;
+            cursor: pointer;
+            line-height: 0;
+            flex-shrink: 0;
+            transition: background 0.15s, color 0.15s;
+        }
+        .hamburger:hover {
+            background: #2a1712;
+            color: #ffffff;
+        }
+        .sidebar-close-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(217, 196, 171, 0.14);
+            border: 1px solid rgba(217, 196, 171, 0.28);
+            color: #d9c4ab;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s, color 0.15s;
+        }
+        .sidebar-close-btn:hover {
+            background: rgba(217, 196, 171, 0.25);
+            color: #ffffff;
+        }
+
         @media (max-width: 1023px) {
             #sidebar {
                 position: fixed;
@@ -143,6 +181,9 @@
                 transform: translateX(-100%);
             }
             #sidebar.open { transform: translateX(0); }
+            .hamburger { display: inline-flex !important; }
+            .sidebar-close-btn { display: inline-flex !important; }
+            .topbar { padding: 0 1.125rem; }
         }
 
         /* ─── SIDEBAR INNER ─── */
@@ -526,12 +567,23 @@
                     <div style="font-size:10px;color:#d9c4ab;margin-top:1px;">Sistem Manajemen Gudang</div>
                 </div>
             </div>
+            <button type="button" class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Tutup Menu" title="Tutup Menu">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
         @php
             $currentUser = auth()->user();
-            $isAdminGudang = in_array($currentUser->role, ['admin', 'admin_gudang']);
-            $roleTitle = $isAdminGudang ? 'Admin Gudang' : 'Admin Outlet';
+            $isSuperAdmin = $currentUser->isSuperAdmin();
+            $isAdminGudang = $currentUser->isAdmin();
+            $roleTitle = match ($currentUser->role) {
+                'admin_utama', 'admin' => 'Admin Utama',
+                'admin_gudang' => 'Admin Gudang',
+                'kasir' => 'Kasir POS',
+                default => 'Admin Outlet',
+            };
             $userLocation = $currentUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
         @endphp
 
@@ -635,17 +687,28 @@
                 Pemasok (Supplier)
             </a>
 
+            @if($isSuperAdmin)
             <a href="{{ route('users.index') }}" onclick="if(window.innerWidth<1024)closeSidebar()"
                class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                 <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 Kelola Pengguna
             </a>
             @endif
+            @endif
 
         </nav>
 
-        {{-- Logout --}}
-        <div class="sidebar-footer">
+        {{-- Logout & Switch POS --}}
+        <div class="sidebar-footer" style="display:flex;flex-direction:column;gap:0.4rem;">
+            @if($currentUser->canAccessPos())
+            <a href="{{ route('pos.index') }}"
+               style="width:100%;display:flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.45rem;border-radius:8px;font-size:11.5px;font-weight:700;color:#3e231c;background:#d9c4ab;text-decoration:none;transition:all 0.15s;"
+               onmouseover="this.style.background='#ffffff';"
+               onmouseout="this.style.background='#d9c4ab';">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                Buka POS (Kasir)
+            </a>
+            @endif
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit"
@@ -678,12 +741,9 @@
 
         {{-- Topbar --}}
         <header class="topbar no-print">
-            {{-- Tombol Mobile Only --}}
-            <button class="hamburger" onclick="openSidebar()"
-                    style="display:none;padding:7px;border-radius:8px;background:none;border:none;color:#3d2617;cursor:pointer;line-height:0;flex-shrink:0;"
-                    onmouseover="this.style.background='#eee0d1';this.style.color='#23150b';"
-                    onmouseout="this.style.background='none';this.style.color='#3d2617';">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            {{-- Tombol Mobile & Tablet --}}
+            <button type="button" class="hamburger" onclick="openSidebar()" aria-label="Buka Menu Navigasi" title="Buka Menu">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
             </button>

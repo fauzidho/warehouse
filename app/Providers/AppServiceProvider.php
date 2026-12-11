@@ -53,9 +53,15 @@ class AppServiceProvider extends ServiceProvider
                 \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
             }
 
-            // Auto-pull from Firestore if local inventory is empty
-            if (\Illuminate\Support\Facades\Schema::hasTable('items') && \App\Models\Item::count() === 0) {
-                app(\App\Services\FirestoreService::class)->pullFromFirestore();
+            // Auto-pull from Firestore once per minute when local inventory is empty on HTTP requests
+            if (! app()->runningInConsole() && ! app()->environment('testing')
+                && \Illuminate\Support\Facades\Schema::hasTable('items')
+                && \App\Models\Item::count() === 0
+                && ! \Illuminate\Support\Facades\Cache::has('firestore_auto_pull_checked')) {
+                \Illuminate\Support\Facades\Cache::put('firestore_auto_pull_checked', true, 60);
+                /** @var \App\Services\FirestoreService $firestore */
+                $firestore = app(\App\Services\FirestoreService::class);
+                $firestore->pullFromFirestore();
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Auto-provisioning notice: ' . $e->getMessage());

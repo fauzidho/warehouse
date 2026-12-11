@@ -45,6 +45,13 @@ class WarehouseSystemTest extends TestCase
     {
         $mainId = Location::mainId();
         $this->assertDatabaseHas('users', [
+            'username' => 'admin_utama',
+            'role' => 'admin_utama',
+            'location_id' => $mainId,
+            'email' => null,
+        ]);
+
+        $this->assertDatabaseHas('users', [
             'username' => 'admin_gudang',
             'role' => 'admin_gudang',
             'location_id' => $mainId,
@@ -64,6 +71,24 @@ class WarehouseSystemTest extends TestCase
             $this->assertDatabaseHas('users', [
                 'username' => $username,
                 'role' => 'admin_outlet',
+                'location_id' => $locId,
+                'email' => null,
+            ]);
+        }
+
+        $kasirAccounts = [
+            'kasir_kemang' => 'OUTLET-1',
+            'kasir_sudirman' => 'OUTLET-2',
+            'kasir_senopati' => 'OUTLET-3',
+            'kasir_bintaro' => 'OUTLET-4',
+            'kasir_kelapagading' => 'OUTLET-5',
+        ];
+
+        foreach ($kasirAccounts as $username => $code) {
+            $locId = Location::where('code', $code)->value('id');
+            $this->assertDatabaseHas('users', [
+                'username' => $username,
+                'role' => 'kasir',
                 'location_id' => $locId,
                 'email' => null,
             ]);
@@ -96,16 +121,24 @@ class WarehouseSystemTest extends TestCase
         $this->assertAuthenticatedAs($outletUser);
     }
 
-    public function test_admin_gudang_can_access_and_create_outlet_user_without_email(): void
+    public function test_admin_utama_can_access_and_create_wms_and_kasir_users_without_email(): void
     {
-        $admin = User::where('username', 'admin_gudang')->firstOrFail();
+        $adminUtama = User::where('username', 'admin_utama')->firstOrFail();
+        $adminGudang = User::where('username', 'admin_gudang')->firstOrFail();
+        $kasirKemang = User::where('username', 'kasir_kemang')->firstOrFail();
         $kemangId = Location::where('code', 'OUTLET-1')->value('id');
 
-        $response = $this->actingAs($admin)->get('/users');
+        $this->actingAs($adminGudang)->get('/users')->assertStatus(403);
+        $this->actingAs($kasirKemang)->get('/users')->assertStatus(403);
+        $this->actingAs($kasirKemang)->get('/dashboard')->assertStatus(403);
+        $this->actingAs($kasirKemang)->get('/items')->assertStatus(403);
+        $this->actingAs($kasirKemang)->get('/stock-in')->assertStatus(403);
+
+        $response = $this->actingAs($adminUtama)->get('/users');
         $response->assertStatus(200);
         $response->assertSee('Manajemen Pengguna');
 
-        $createResponse = $this->actingAs($admin)->post('/users', [
+        $createResponse = $this->actingAs($adminUtama)->post('/users', [
             'name' => 'Barista Kemang 2',
             'username' => 'kemang_shift2',
             'role' => 'admin_outlet',
@@ -117,6 +150,22 @@ class WarehouseSystemTest extends TestCase
         $this->assertDatabaseHas('users', [
             'username' => 'kemang_shift2',
             'role' => 'admin_outlet',
+            'location_id' => $kemangId,
+            'email' => null,
+        ]);
+
+        $createKasirResponse = $this->actingAs($adminUtama)->post('/users', [
+            'name' => 'Kasir Kemang Shift 2',
+            'username' => 'kasir_kemang_2',
+            'role' => 'kasir',
+            'location_id' => $kemangId,
+            'password' => 'secret123',
+        ]);
+
+        $createKasirResponse->assertRedirect(route('users.index'));
+        $this->assertDatabaseHas('users', [
+            'username' => 'kasir_kemang_2',
+            'role' => 'kasir',
             'location_id' => $kemangId,
             'email' => null,
         ]);

@@ -7,8 +7,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $password
  * @property string $role
  * @property int|null $location_id
+ * @property string|null $firebase_uid
  * @property string|null $phone
  * @property bool $is_active
  * @property string|null $remember_token
@@ -59,6 +60,7 @@ class User extends Authenticatable
         'password',
         'role',
         'location_id',
+        'firebase_uid',
         'phone',
         'is_active',
     ];
@@ -87,6 +89,32 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (User $user) {
+            try {
+                app(\App\Services\FirestoreService::class)->syncUser($user);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Firestore user sync failed: ' . $e->getMessage());
+            }
+        });
+
+        static::deleted(function (User $user) {
+            try {
+                app(\App\Services\FirestoreService::class)->deleteUser($user->id);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Firestore user delete failed: ' . $e->getMessage());
+            }
+        });
+    }
+
+    public function firebaseAuthEmail(): string
+    {
+        return ! empty($this->email)
+            ? $this->email
+            : ($this->username . '@halfkopi.local');
+    }
+
     public function locationModel()
     {
         return $this->belongsTo(Location::class, 'location_id');
@@ -97,14 +125,34 @@ class User extends Authenticatable
         return $this->locationModel?->name;
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return in_array($this->role, ['admin_utama', 'admin']);
+    }
+
     public function isAdmin(): bool
     {
-        return in_array($this->role, ['admin', 'admin_gudang']);
+        return in_array($this->role, ['admin_utama', 'admin', 'admin_gudang']);
     }
 
     public function isPegawai(): bool
     {
-        return in_array($this->role, ['pegawai', 'admin_outlet']);
+        return in_array($this->role, ['pegawai', 'admin_outlet', 'kasir']);
+    }
+
+    public function isKasir(): bool
+    {
+        return $this->role === 'kasir';
+    }
+
+    public function canAccessWms(): bool
+    {
+        return in_array($this->role, ['admin_utama', 'admin', 'admin_gudang', 'admin_outlet', 'pegawai']);
+    }
+
+    public function canAccessPos(): bool
+    {
+        return in_array($this->role, ['admin_utama', 'admin', 'kasir']);
     }
 
     public function assignedLocationId(): ?int
@@ -153,5 +201,31 @@ class User extends Authenticatable
     public function stockTransactions()
     {
         return $this->hasMany(StockTransaction::class);
+    }
+
+    public function apiTokens()
+    {
+        return $this->hasMany(ApiToken::class);
+    }
+
+    /**
+     * Issue a new hashed Bearer API token for POS/external clients.
+     *
+     * @return array{tokenModel: ApiToken, plainTextToken: string}
+     */
+    public function createApiToken(string $name = 'pos-client', ?Carbon $expiresAt = null): array
+    {
+        $plainTextToken = Str::random(64);
+
+        $tokenModel = $this->apiTokens()->create([
+            'name' => $name,
+            'token' => hash('sha256', $plainTextToken),
+            'expires_at' => $expiresAt,
+        ]);
+
+        return [
+            'tokenModel' => $tokenModel,
+            'plainTextToken' => $plainTextToken,
+        ];
     }
 }

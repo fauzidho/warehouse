@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockTransaction;
-use App\Models\StockTransactionItem;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class FirebaseController extends Controller
 {
@@ -30,14 +32,31 @@ class FirebaseController extends Controller
      */
     public function exportData()
     {
+        $locations = Location::all();
+        $users = User::with('locationModel')->get()->map(function ($u) {
+            /** @var User $u */
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'username' => $u->username,
+                'auth_email' => $u->firebaseAuthEmail(),
+                'role' => $u->role,
+                'location_id' => $u->assignedLocationId(),
+                'location' => $u->assignedLocation(),
+                'phone' => $u->phone,
+                'is_active' => $u->is_active,
+            ];
+        });
         $categories = Category::all();
         $suppliers = Supplier::all();
-        $items = Item::with('category')->get();
-        $transactions = StockTransaction::with(['items', 'supplier', 'user'])->get();
+        $items = Item::with(['category', 'locationModel'])->get();
+        $transactions = StockTransaction::with(['items', 'supplier', 'user', 'locationModel'])->get();
 
         return response()->json([
             'status' => 'success',
             'data' => [
+                'locations' => $locations,
+                'users' => $users,
                 'categories' => $categories,
                 'suppliers' => $suppliers,
                 'items' => $items,
@@ -100,7 +119,7 @@ class FirebaseController extends Controller
                     if (!empty($it['category_name'])) {
                         $category = Category::firstOrCreate(
                             ['name' => $it['category_name']],
-                            ['slug' => \Illuminate\Support\Str::slug($it['category_name'])]
+                            ['slug' => Str::slug($it['category_name'])]
                         );
                     } elseif (!empty($it['category_id'])) {
                         $category = Category::find($it['category_id']);
@@ -115,7 +134,7 @@ class FirebaseController extends Controller
 
                     $locationId = !empty($it['location_id'])
                         ? $it['location_id']
-                        : (\App\Models\Location::where('name', $it['location'] ?? '')->value('id') ?? \App\Models\Location::mainId());
+                        : (Location::where('name', $it['location'] ?? '')->value('id') ?? Location::mainId());
 
                     $match = !empty($it['id']) ? ['id' => $it['id']] : ['name' => $it['name'], 'location_id' => $locationId];
                     Item::updateOrCreate(

@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Location;
 use App\Models\StockTransaction;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -154,12 +156,16 @@ class FirestoreService
     public function syncTransaction(StockTransaction $transaction): bool
     {
         try {
+            $transaction->loadMissing('locationModel');
             $fields = [
                 'id' => $this->formatValue($transaction->id),
                 'transaction_code' => $this->formatValue($transaction->transaction_code),
                 'type' => $this->formatValue($transaction->type),
                 'date' => $this->formatValue($transaction->date?->format('Y-m-d') ?? (string) $transaction->date),
+                'location_id' => $this->formatValue($transaction->location_id),
+                'location' => $this->formatValue($transaction->locationModel?->name ?? 'Gudang Utama (Pusat)'),
                 'destination_or_reason' => $this->formatValue($transaction->destination_or_reason ?? ''),
+                'reference_number' => $this->formatValue($transaction->reference_number ?? ''),
                 'total_cost' => $this->formatValue((float) $transaction->total_cost),
                 'updatedAt' => ['timestampValue' => now()->toISOString()],
             ];
@@ -169,6 +175,67 @@ class FirestoreService
             return $response->successful();
         } catch (\Throwable $e) {
             Log::warning('Firestore syncTransaction error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function syncLocation(Location $location): bool
+    {
+        try {
+            $fields = [
+                'id' => $this->formatValue($location->id),
+                'code' => $this->formatValue($location->code),
+                'name' => $this->formatValue($location->name),
+                'type' => $this->formatValue($location->type),
+                'is_main' => $this->formatValue((bool) $location->is_main),
+                'address' => $this->formatValue($location->address ?? ''),
+                'updatedAt' => ['timestampValue' => now()->toISOString()],
+            ];
+
+            $url = "{$this->baseUrl}/locations/{$location->id}?key={$this->apiKey}";
+            $response = Http::timeout(5)->patch($url, ['fields' => $fields]);
+            return $response->successful();
+        } catch (\Throwable $e) {
+            Log::warning('Firestore syncLocation error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function syncUser(User $user): bool
+    {
+        try {
+            $user->loadMissing('locationModel');
+            $fields = [
+                'id' => $this->formatValue($user->id),
+                'name' => $this->formatValue($user->name),
+                'username' => $this->formatValue($user->username ?? ''),
+                'auth_email' => $this->formatValue($user->firebaseAuthEmail()),
+                'role' => $this->formatValue($user->role),
+                'location_id' => $this->formatValue($user->assignedLocationId()),
+                'location' => $this->formatValue($user->assignedLocation()),
+                'firebase_uid' => $this->formatValue($user->firebase_uid ?? ''),
+                'phone' => $this->formatValue($user->phone ?? ''),
+                'is_active' => $this->formatValue((bool) $user->is_active),
+                'updatedAt' => ['timestampValue' => now()->toISOString()],
+            ];
+
+            $url = "{$this->baseUrl}/users/{$user->id}?key={$this->apiKey}";
+            $response = Http::timeout(5)->patch($url, ['fields' => $fields]);
+            return $response->successful();
+        } catch (\Throwable $e) {
+            Log::warning('Firestore syncUser error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public function deleteUser(int $userId): bool
+    {
+        try {
+            $url = "{$this->baseUrl}/users/{$userId}?key={$this->apiKey}";
+            $response = Http::timeout(5)->delete($url);
+            return $response->successful();
+        } catch (\Throwable $e) {
+            Log::warning('Firestore deleteUser error: ' . $e->getMessage());
             return false;
         }
     }
@@ -320,7 +387,11 @@ class FirestoreService
                 $model->type = $tx['type'] ?? 'in';
                 $model->date = $tx['date'] ?? now()->toDateString();
                 $model->user_id = $defaultUserId;
+                $model->location_id = ! empty($tx['location_id'])
+                    ? (int) $tx['location_id']
+                    : (Location::where('name', $tx['location'] ?? '')->value('id') ?? Location::mainId());
                 $model->destination_or_reason = $tx['destination_or_reason'] ?? '';
+                $model->reference_number = $tx['reference_number'] ?? null;
                 $model->total_cost = $tx['total_cost'] ?? 0;
                 $model->save();
                 $importedTransactions++;
@@ -337,36 +408,58 @@ class FirestoreService
 
     public function syncAll(): array
     {
-        $items = Item::with('category')->get();
+        $locations = Location::all();
+        $users = User::with('locationModel')->get();
+        $items = Item::with(['category', 'locationModel'])->get();
         $categories = Category::all();
         $suppliers = Supplier::all();
-        $transactions = StockTransaction::all();
+        $transactions = StockTransaction::with('locationModel')->get();
+
+        $lCount = 0;
+        foreach ($locations as $l) {
+            /** @var Location $l */
+            if ($this->syncLocation($l))
+                $lCount++;
+        }
+
+        $uCount = 0;
+        foreach ($users as $u) {
+            /** @var User $u */
+            if ($this->syncUser($u))
+                $uCount++;
+        }
 
         $cCount = 0;
         foreach ($categories as $c) {
+            /** @var Category $c */
             if ($this->syncCategory($c))
                 $cCount++;
         }
 
         $sCount = 0;
         foreach ($suppliers as $s) {
+            /** @var Supplier $s */
             if ($this->syncSupplier($s))
                 $sCount++;
         }
 
         $iCount = 0;
         foreach ($items as $i) {
+            /** @var Item $i */
             if ($this->syncItem($i))
                 $iCount++;
         }
 
         $tCount = 0;
         foreach ($transactions as $t) {
+            /** @var StockTransaction $t */
             if ($this->syncTransaction($t))
                 $tCount++;
         }
 
         return [
+            'locations' => $lCount,
+            'users' => $uCount,
             'categories' => $cCount,
             'suppliers' => $sCount,
             'items' => $iCount,

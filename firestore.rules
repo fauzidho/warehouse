@@ -5,7 +5,7 @@ service cloud.firestore {
 
     // ==============================================================
     // RULES GUDANG HALF KOPI (toko-kopi-8abbd)
-    // Disesuaikan untuk operasional toko kopi
+    // Multi-Outlet (1 Gudang Utama + 5 Outlet) & Integrasi POS
     // ==============================================================
 
     // 1. Health Check & Live Status
@@ -13,12 +13,17 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // 2. Koleksi Bahan Baku Gudang (Biji Kopi, Susu, Sirup, Cups)
+    // 2. Koleksi Lokasi (1 Gudang Utama + 5 Outlet)
+    match /locations/{locationId} {
+      allow read, write: if true;
+    }
+
+    // 3. Koleksi Bahan Baku Gudang & Outlet
     match /items/{itemId} {
       allow read, write: if true;
     }
 
-    // 3. Koleksi Mutasi Stok (Stok Masuk, Stok Keluar Barista, Stock Opname)
+    // 4. Koleksi Mutasi Stok (Stok Masuk, Stok Keluar POS/Barista, Stock Opname)
     match /stock_transactions/{transactionId} {
       allow read, write: if true;
 
@@ -28,22 +33,22 @@ service cloud.firestore {
       }
     }
 
-    // 4. Koleksi Master Kategori Bahan
+    // 5. Koleksi Master Kategori Bahan
     match /categories/{categoryId} {
       allow read, write: if true;
     }
 
-    // 5. Koleksi Master Supplier & Vendor
+    // 6. Koleksi Master Supplier & Vendor
     match /suppliers/{supplierId} {
       allow read, write: if true;
     }
 
-    // 6. Koleksi Pengguna (Admin & Pegawai)
+    // 7. Koleksi Pengguna (Admin Gudang & Admin Outlet)
     match /users/{userId} {
       allow read, write: if true;
     }
 
-    // 7. Fallback untuk Dokumen Lainnya
+    // 8. Fallback untuk Dokumen Lainnya
     match /{document=**} {
       allow read, write: if true;
     }

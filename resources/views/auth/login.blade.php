@@ -111,6 +111,24 @@
 
             <form action="{{ route('login.post') }}" method="POST" class="space-y-4" id="loginForm">
                 @csrf
+                <input type="hidden" name="login_target" id="loginTargetInput" value="{{ old('login_target', 'wms') }}">
+
+                {{-- Pilihan Tujuan Masuk: WMS (Gudang) atau POS (Kasir) --}}
+                <div>
+                    <label class="block text-xs font-bold mb-1.5" style="color:#3e231c !important;">
+                        Masuk Sebagai / Tujuan Sistem
+                    </label>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl" style="background:#f5efe8; border:1.5px solid #d9c4ab;">
+                        <button type="button" id="targetBtnWms" onclick="setLoginTarget('wms')"
+                            class="py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer">
+                            WMS (Gudang)
+                        </button>
+                        <button type="button" id="targetBtnPos" onclick="setLoginTarget('pos')"
+                            class="py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer">
+                            POS (Kasir)
+                        </button>
+                    </div>
+                </div>
 
                 {{-- Username (Dipetakan ke autentikasi via Backend) --}}
                 <div>
@@ -202,6 +220,27 @@
     </div>
 
     <script>
+        function setLoginTarget(target) {
+            const input = document.getElementById('loginTargetInput');
+            const wmsBtn = document.getElementById('targetBtnWms');
+            const posBtn = document.getElementById('targetBtnPos');
+            input.value = target;
+
+            if (target === 'pos') {
+                posBtn.style.background = '#3e231c';
+                posBtn.style.color = '#ffffff';
+                wmsBtn.style.background = 'transparent';
+                wmsBtn.style.color = '#633b30';
+            } else {
+                wmsBtn.style.background = '#3e231c';
+                wmsBtn.style.color = '#ffffff';
+                posBtn.style.background = 'transparent';
+                posBtn.style.color = '#633b30';
+            }
+        }
+
+        setLoginTarget(document.getElementById('loginTargetInput').value || 'wms');
+
         function togglePassword() {
             const pass = document.getElementById('password');
             pass.type = pass.type === 'password' ? 'text' : 'password';

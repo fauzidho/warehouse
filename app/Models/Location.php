@@ -24,6 +24,17 @@ class Location extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (Location $location) {
+            try {
+                app(\App\Services\FirestoreService::class)->syncLocation($location);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Firestore location sync failed: ' . $e->getMessage());
+            }
+        });
+    }
+
     public function users()
     {
         return $this->hasMany(User::class);

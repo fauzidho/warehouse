@@ -121,8 +121,30 @@ export const FirebaseSync = {
             const result = await res.json();
             if (!result.data) throw new Error("Gagal mengambil data lokal.");
 
-            const { items, categories, suppliers, transactions } = result.data;
+            const { locations = [], users = [], items, categories, suppliers, transactions } = result.data;
             let count = 0;
+
+            for (const loc of locations) {
+                await setDoc(doc(db, "locations", String(loc.id)), {
+                    id: loc.id, code: loc.code, name: loc.name,
+                    type: loc.type, is_main: Boolean(loc.is_main),
+                    address: loc.address || "",
+                    updatedAt: serverTimestamp()
+                });
+                count++;
+            }
+
+            for (const u of users) {
+                await setDoc(doc(db, "users", String(u.id)), {
+                    id: u.id, name: u.name, username: u.username || "",
+                    auth_email: u.auth_email || "",
+                    role: u.role, location_id: u.location_id || null,
+                    location: u.location || "", phone: u.phone || "",
+                    is_active: Boolean(u.is_active),
+                    updatedAt: serverTimestamp()
+                });
+                count++;
+            }
 
             for (const cat of categories) {
                 await setDoc(doc(db, "categories", String(cat.id)), {
@@ -149,6 +171,8 @@ export const FirebaseSync = {
                     id: item.id, name: item.name,
                     category_id: item.category_id,
                     category_name: item.category ? item.category.name : "",
+                    location_id: item.location_id || 1,
+                    location: item.location_model ? item.location_model.name : (item.location || "Gudang Utama (Pusat)"),
                     unit: item.unit,
                     current_stock: Number(item.current_stock),
                     minimum_stock: Number(item.minimum_stock),
@@ -163,6 +187,8 @@ export const FirebaseSync = {
                 await setDoc(doc(db, "stock_transactions", String(tx.transaction_code)), {
                     id: tx.id, transaction_code: tx.transaction_code,
                     type: tx.type, date: tx.date,
+                    location_id: tx.location_id || 1,
+                    location: tx.location_model ? tx.location_model.name : "Gudang Utama (Pusat)",
                     destination_or_reason: tx.destination_or_reason,
                     total_cost: Number(tx.total_cost),
                     updatedAt: serverTimestamp()

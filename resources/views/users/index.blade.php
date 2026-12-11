@@ -18,10 +18,10 @@
             <div class="text-xs text-zinc-300">
                 <span class="font-bold text-white">Panduan Hak Akses Sistem:</span>
                 <div class="mt-1 space-y-0.5">
-                    <div><span class="text-amber-400 font-semibold">Admin Gudang:</span> Memiliki akses penuh ke Gudang
-                        Utama dan seluruh 5 outlet, mengelola seluruh stok, laporan, serta akun Admin Outlet.</div>
-                    <div><span class="text-emerald-400 font-semibold">Admin Outlet:</span> Hanya dapat melihat dan mengelola
-                        stok pada outlet yang ditugaskan; tidak dapat mengakses gudang utama atau outlet lain.</div>
+                    <div><span class="text-rose-400 font-semibold">Admin Utama:</span> Super Admin dengan akses penuh ke WMS, POS Kasir, seluruh lokasi, dan pengelolaan akun WMS maupun Kasir.</div>
+                    <div><span class="text-amber-400 font-semibold">Admin Gudang:</span> Akses modul WMS untuk Gudang Utama &amp; seluruh outlet (tidak dapat mengakses POS Kasir).</div>
+                    <div><span class="text-emerald-400 font-semibold">Admin Outlet:</span> Akses modul WMS khusus pada outlet yang ditugaskan (tidak dapat mengakses POS Kasir).</div>
+                    <div><span class="text-sky-400 font-semibold">Kasir POS:</span> Akses khusus aplikasi Kasir POS pada outlet yang ditugaskan (tidak dapat mengakses WMS Gudang).</div>
                 </div>
             </div>
         </div>
@@ -79,11 +79,17 @@
                         </label>
                         <select name="role" id="role" required
                             class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 transition-all">
-                            <option value="admin_outlet" {{ old('role') == 'admin_outlet' ? 'selected' : '' }}>
-                                Admin Outlet &mdash; Khusus Outlet Ditugaskan
+                            <option value="kasir" {{ old('role') == 'kasir' ? 'selected' : '' }}>
+                                Kasir POS &mdash; Khusus POS Outlet Ditugaskan
                             </option>
-                            <option value="admin_gudang" {{ old('role') == 'admin_gudang' || old('role') == 'admin' ? 'selected' : '' }}>
-                                Admin Gudang &mdash; Akses Gudang Utama & Seluruh Outlet
+                            <option value="admin_outlet" {{ old('role', 'admin_outlet') == 'admin_outlet' ? 'selected' : '' }}>
+                                Admin Outlet &mdash; Khusus WMS Outlet Ditugaskan
+                            </option>
+                            <option value="admin_gudang" {{ old('role') == 'admin_gudang' ? 'selected' : '' }}>
+                                Admin Gudang &mdash; WMS Gudang Utama &amp; Seluruh Outlet
+                            </option>
+                            <option value="admin_utama" {{ old('role') == 'admin_utama' || old('role') == 'admin' ? 'selected' : '' }}>
+                                Admin Utama &mdash; Super Admin (WMS + POS + Kelola Akun)
                             </option>
                         </select>
                         @error('role')
@@ -153,23 +159,27 @@
             <div class="lg:col-span-2 space-y-4">
 
                 {{-- Summary --}}
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     @php
-                        $adminCount = $users->filter(fn($u) => in_array($u->role, ['admin', 'admin_gudang']))->count();
-                        $staffCount = $users->filter(fn($u) => in_array($u->role, ['pegawai', 'admin_outlet']))->count();
-                        $activeCount = $users->where('is_active', true)->count();
+                        $wmsAdminCount = $users->filter(fn($u) => in_array($u->role, ['admin_utama', 'admin', 'admin_gudang']))->count();
+                        $outletAdminCount = $users->filter(fn($u) => in_array($u->role, ['pegawai', 'admin_outlet']))->count();
+                        $kasirCount = $users->filter(fn($u) => $u->role === 'kasir')->count();
                     @endphp
                     <div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center">
-                        <div class="text-2xl font-black text-white">{{ $users->count() }}</div>
+                        <div class="text-2xl font-black text-white">{{ $users->total() ?? $users->count() }}</div>
                         <div class="text-[11px] text-zinc-500 mt-0.5">Total Pengguna</div>
                     </div>
                     <div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center">
-                        <div class="text-2xl font-black text-amber-400">{{ $adminCount }}</div>
-                        <div class="text-[11px] text-zinc-500 mt-0.5">Admin Gudang</div>
+                        <div class="text-2xl font-black text-amber-400">{{ $wmsAdminCount }}</div>
+                        <div class="text-[11px] text-zinc-500 mt-0.5">Admin Utama &amp; Gudang</div>
                     </div>
                     <div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center">
-                        <div class="text-2xl font-black text-emerald-400">{{ $staffCount }}</div>
-                        <div class="text-[11px] text-zinc-500 mt-0.5">Admin Outlet</div>
+                        <div class="text-2xl font-black text-emerald-400">{{ $outletAdminCount }}</div>
+                        <div class="text-[11px] text-zinc-500 mt-0.5">Admin Outlet (WMS)</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 text-center">
+                        <div class="text-2xl font-black text-sky-400">{{ $kasirCount }}</div>
+                        <div class="text-[11px] text-zinc-500 mt-0.5">Kasir (POS)</div>
                     </div>
                 </div>
 
@@ -195,16 +205,21 @@
                             <tbody class="divide-y divide-zinc-800/50">
                                 @forelse($users as $u)
                                     @php
-                                        $isAdminGudang = in_array($u->role, ['admin', 'admin_gudang']);
+                                        $roleMeta = match ($u->role) {
+                                            'admin_utama', 'admin' => ['label' => 'ADMIN UTAMA', 'text' => 'text-rose-400', 'badge' => 'bg-rose-500/10 text-rose-400 border-rose-500/25', 'isCentral' => true],
+                                            'admin_gudang' => ['label' => 'ADMIN GUDANG', 'text' => 'text-amber-400', 'badge' => 'bg-amber-500/10 text-amber-400 border-amber-500/25', 'isCentral' => true],
+                                            'kasir' => ['label' => 'KASIR POS', 'text' => 'text-sky-400', 'badge' => 'bg-sky-500/10 text-sky-400 border-sky-500/25', 'isCentral' => false],
+                                            default => ['label' => 'ADMIN OUTLET', 'text' => 'text-emerald-400', 'badge' => 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25', 'isCentral' => false],
+                                        };
                                         $uname = $u->username ?? strtolower(str_replace(' ', '_', $u->name));
-                                        $assignedLoc = $u->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
+                                        $assignedLoc = $u->location ?? ($roleMeta['isCentral'] ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
                                     @endphp
                                     <tr class="hover:bg-zinc-800/20 transition-colors">
                                         <td class="py-3.5 px-4" style="max-width:0;">
                                             <div class="flex items-center gap-2.5">
                                                 <div
                                                     class="w-7 h-7 rounded-lg bg-zinc-800 flex items-center justify-center text-xs font-bold
-                                                        {{ $isAdminGudang ? 'text-amber-400' : 'text-emerald-400' }} shrink-0 border border-zinc-700">
+                                                        {{ $roleMeta['text'] }} shrink-0 border border-zinc-700">
                                                     {{ strtoupper(substr($u->name, 0, 1)) }}
                                                 </div>
                                                 <div class="min-w-0">
@@ -225,23 +240,16 @@
                                         </td>
 
                                         <td class="py-3.5 px-4 text-center">
-                                            @if($isAdminGudang)
-                                                <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25">
-                                                    ADMIN GUDANG
-                                                </span>
-                                            @else
-                                                <span
-                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
-                                                    ADMIN OUTLET
-                                                </span>
-                                            @endif
+                                            <span
+                                                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border {{ $roleMeta['badge'] }}">
+                                                {{ $roleMeta['label'] }}
+                                            </span>
                                         </td>
 
                                         <td class="py-3.5 px-4">
                                             <div
                                                 class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-800/90 text-zinc-200 border border-zinc-700/60">
-                                                <span>{{ $isAdminGudang ? '🏢' : '☕' }}</span>
+                                                <span>{{ $roleMeta['isCentral'] ? '🏢' : '☕' }}</span>
                                                 <span>{{ $assignedLoc }}</span>
                                             </div>
                                         </td>
@@ -314,7 +322,7 @@
 
     function syncLocationWithRole() {
         if (!roleSelect || !locationSelect) return;
-        const isOutletRole = roleSelect.value === 'admin_outlet';
+        const isOutletRole = ['admin_outlet', 'kasir'].includes(roleSelect.value);
         const selectedOpt = locationSelect.options[locationSelect.selectedIndex];
         const isMainSelected = selectedOpt?.dataset.isMain === '1';
 

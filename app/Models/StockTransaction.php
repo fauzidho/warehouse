@@ -6,6 +6,21 @@ use App\Models\Concerns\BelongsToLocation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property string $transaction_code
+ * @property string $type
+ * @property \Illuminate\Support\Carbon $date
+ * @property int|null $supplier_id
+ * @property int $user_id
+ * @property int|null $location_id
+ * @property string $destination_or_reason
+ * @property string|null $reference_number
+ * @property string|null $notes
+ * @property string|float $total_cost
+ * @property-read string|null $location
+ * @property-read Location|null $locationModel
+ */
 class StockTransaction extends Model
 {
     use HasFactory, BelongsToLocation;

@@ -6,6 +6,19 @@ use App\Models\Concerns\BelongsToLocation;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property int $category_id
+ * @property int|null $location_id
+ * @property string $name
+ * @property string $unit
+ * @property string|float $minimum_stock
+ * @property string|float $current_stock
+ * @property string|float $cost_price
+ * @property string|null $description
+ * @property-read string|null $location
+ * @property-read Location|null $locationModel
+ */
 class Item extends Model
 {
     use HasFactory, BelongsToLocation;

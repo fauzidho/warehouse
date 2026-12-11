@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Location;
 use App\Models\User;
+use App\Services\FirebaseAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -35,31 +36,33 @@ class UserController extends Controller
         return view('users.index', compact('users', 'locations'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, FirebaseAuthService $firebaseAuth)
     {
         $this->resolveLocationInput($request);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_.-]+$/', 'unique:users,username'],
-            'role' => ['required', Rule::in(['admin_gudang', 'admin_outlet', 'admin', 'pegawai'])],
+            'role' => ['required', Rule::in(['admin_utama', 'admin_gudang', 'admin_outlet', 'kasir', 'admin', 'pegawai'])],
             'location_id' => ['required', 'integer', 'exists:locations,id'],
             'phone' => ['nullable', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:6'],
         ]);
 
         $location = Location::find($validated['location_id']);
-        if (in_array($validated['role'], ['admin_outlet', 'pegawai']) && $location?->is_main) {
+        if (in_array($validated['role'], ['admin_outlet', 'kasir', 'pegawai']) && $location?->is_main) {
             return back()->withInput()->withErrors([
-                'location_id' => 'Admin Outlet harus ditugaskan ke salah satu dari 5 outlet.',
+                'location_id' => 'Akun Outlet / Kasir harus ditugaskan ke salah satu dari 5 outlet.',
             ]);
         }
 
+        $plainPassword = $validated['password'];
         $validated['email'] = null;
-        $validated['password'] = Hash::make($validated['password']);
+        $validated['password'] = Hash::make($plainPassword);
         $validated['is_active'] = true;
 
-        User::create($validated);
+        $user = User::create($validated);
+        $firebaseAuth->registerUser($user, $plainPassword);
 
         return redirect()->route('users.index')
             ->with('success', 'Pengguna baru berhasil didaftarkan.');
@@ -72,7 +75,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_.-]+$/', 'unique:users,username,' . $user->id],
-            'role' => ['required', Rule::in(['admin_gudang', 'admin_outlet', 'admin', 'pegawai'])],
+            'role' => ['required', Rule::in(['admin_utama', 'admin_gudang', 'admin_outlet', 'kasir', 'admin', 'pegawai'])],
             'location_id' => ['required', 'integer', 'exists:locations,id'],
             'phone' => ['nullable', 'string', 'max:50'],
             'password' => ['nullable', 'string', 'min:6'],
@@ -80,9 +83,9 @@ class UserController extends Controller
         ]);
 
         $location = Location::find($validated['location_id']);
-        if (in_array($validated['role'], ['admin_outlet', 'pegawai']) && $location?->is_main) {
+        if (in_array($validated['role'], ['admin_outlet', 'kasir', 'pegawai']) && $location?->is_main) {
             return back()->withInput()->withErrors([
-                'location_id' => 'Admin Outlet harus ditugaskan ke salah satu dari 5 outlet.',
+                'location_id' => 'Akun Outlet / Kasir harus ditugaskan ke salah satu dari 5 outlet.',
             ]);
         }
 
@@ -97,7 +100,7 @@ class UserController extends Controller
         // Jangan biarkan user menonaktifkan dirinya sendiri
         if ($user->id === Auth::id()) {
             $validated['is_active'] = true;
-            $validated['role'] = in_array($user->role, ['admin', 'admin_gudang']) ? $user->role : 'admin_gudang';
+            $validated['role'] = $user->role;
         }
 
         $user->update($validated);
