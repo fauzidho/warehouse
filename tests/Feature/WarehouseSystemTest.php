@@ -59,11 +59,11 @@ class WarehouseSystemTest extends TestCase
         ]);
 
         $outletAccounts = [
-            'outlet_kemang' => 'OUTLET-1',
-            'outlet_sudirman' => 'OUTLET-2',
-            'outlet_senopati' => 'OUTLET-3',
-            'outlet_bintaro' => 'OUTLET-4',
-            'outlet_kelapagading' => 'OUTLET-5',
+            'outlet_cibeber' => 'OUTLET-1',
+            'outlet_temu_putih' => 'OUTLET-2',
+            'outlet_taman' => 'OUTLET-3',
+            'outlet_metro' => 'OUTLET-4',
+            'outlet_warnas' => 'OUTLET-5',
         ];
 
         foreach ($outletAccounts as $username => $code) {
@@ -77,11 +77,11 @@ class WarehouseSystemTest extends TestCase
         }
 
         $kasirAccounts = [
-            'kasir_kemang' => 'OUTLET-1',
-            'kasir_sudirman' => 'OUTLET-2',
-            'kasir_senopati' => 'OUTLET-3',
-            'kasir_bintaro' => 'OUTLET-4',
-            'kasir_kelapagading' => 'OUTLET-5',
+            'kasir_cibeber' => 'OUTLET-1',
+            'kasir_temu_putih' => 'OUTLET-2',
+            'kasir_taman' => 'OUTLET-3',
+            'kasir_metro' => 'OUTLET-4',
+            'kasir_warnas' => 'OUTLET-5',
         ];
 
         foreach ($kasirAccounts as $username => $code) {
@@ -110,10 +110,10 @@ class WarehouseSystemTest extends TestCase
 
     public function test_outlet_account_can_login_with_username_and_password(): void
     {
-        $outletUser = User::where('username', 'outlet_kemang')->firstOrFail();
+        $outletUser = User::where('username', 'outlet_cibeber')->firstOrFail();
 
         $response = $this->post('/login', [
-            'username' => 'outlet_kemang',
+            'username' => 'outlet_cibeber',
             'password' => 'password',
         ]);
 
@@ -125,7 +125,7 @@ class WarehouseSystemTest extends TestCase
     {
         $adminUtama = User::where('username', 'admin_utama')->firstOrFail();
         $adminGudang = User::where('username', 'admin_gudang')->firstOrFail();
-        $kasirKemang = User::where('username', 'kasir_kemang')->firstOrFail();
+        $kasirKemang = User::where('username', 'kasir_cibeber')->firstOrFail();
         $kemangId = Location::where('code', 'OUTLET-1')->value('id');
 
         $this->actingAs($adminGudang)->get('/users')->assertStatus(403);
@@ -156,7 +156,7 @@ class WarehouseSystemTest extends TestCase
 
         $createKasirResponse = $this->actingAs($adminUtama)->post('/users', [
             'name' => 'Kasir Kemang Shift 2',
-            'username' => 'kasir_kemang_2',
+            'username' => 'kasir_cibeber_2',
             'role' => 'kasir',
             'location_id' => $kemangId,
             'password' => 'secret123',
@@ -164,7 +164,7 @@ class WarehouseSystemTest extends TestCase
 
         $createKasirResponse->assertRedirect(route('users.index'));
         $this->assertDatabaseHas('users', [
-            'username' => 'kasir_kemang_2',
+            'username' => 'kasir_cibeber_2',
             'role' => 'kasir',
             'location_id' => $kemangId,
             'email' => null,
@@ -173,8 +173,8 @@ class WarehouseSystemTest extends TestCase
 
     public function test_admin_outlet_is_forbidden_from_user_management_and_other_locations(): void
     {
-        $kemang = User::where('username', 'outlet_kemang')->firstOrFail();
-        $sudirman = User::where('username', 'outlet_sudirman')->firstOrFail();
+        $kemang = User::where('username', 'outlet_cibeber')->firstOrFail();
+        $sudirman = User::where('username', 'outlet_temu_putih')->firstOrFail();
         $mainId = Location::mainId();
         $kemangId = $kemang->assignedLocationId();
         $sudirmanId = $sudirman->assignedLocationId();
@@ -231,7 +231,7 @@ class WarehouseSystemTest extends TestCase
 
     public function test_stock_in_increases_item_quantity(): void
     {
-        $outlet = User::where('username', 'outlet_kemang')->firstOrFail();
+        $outlet = User::where('username', 'outlet_cibeber')->firstOrFail();
         $cat = Category::create(['name' => 'Kopi Test', 'slug' => 'kopi-test']);
         $item = Item::create([
             'category_id' => $cat->id,
@@ -274,7 +274,7 @@ class WarehouseSystemTest extends TestCase
 
     public function test_stock_out_decreases_item_quantity(): void
     {
-        $outlet = User::where('username', 'outlet_kemang')->firstOrFail();
+        $outlet = User::where('username', 'outlet_cibeber')->firstOrFail();
         $cat = Category::create(['name' => 'Kopi Test 2', 'slug' => 'kopi-test-2']);
         $item = Item::create([
             'category_id' => $cat->id,
@@ -308,7 +308,7 @@ class WarehouseSystemTest extends TestCase
 
     public function test_stock_out_fails_if_quantity_exceeds_stock(): void
     {
-        $outlet = User::where('username', 'outlet_kemang')->firstOrFail();
+        $outlet = User::where('username', 'outlet_cibeber')->firstOrFail();
         $cat = Category::create(['name' => 'Kopi Test 3', 'slug' => 'kopi-test-3']);
         $item = Item::create([
             'category_id' => $cat->id,
@@ -338,7 +338,7 @@ class WarehouseSystemTest extends TestCase
 
     public function test_decimal_kg_quantities_0_5_and_2_25_across_all_stock_modules_and_reports(): void
     {
-        $outlet = User::where('username', 'outlet_kemang')->firstOrFail();
+        $outlet = User::where('username', 'outlet_cibeber')->firstOrFail();
         $admin = User::where('username', 'admin_gudang')->firstOrFail();
         $cat = Category::create(['name' => 'Kopi Desimal', 'slug' => 'kopi-desimal']);
 

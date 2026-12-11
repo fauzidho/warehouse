@@ -36,11 +36,11 @@ class User extends Authenticatable
     public const MAIN_WAREHOUSE = 'Gudang Utama (Pusat)';
 
     public const OUTLETS = [
-        'Outlet 1 - Kemang',
-        'Outlet 2 - Sudirman',
-        'Outlet 3 - Senopati',
-        'Outlet 4 - Bintaro',
-        'Outlet 5 - Kelapa Gading',
+        'Outlet Cibeber',
+        'Outlet Temu Putih',
+        'Outlet Taman',
+        'Outlet Metro',
+        'Outlet Warnas',
     ];
 
     public const LOCATIONS = [

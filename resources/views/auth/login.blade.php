@@ -145,7 +145,7 @@
                         <input type="text" name="username" id="username"
                             value="{{ old('username') }}"
                             required
-                            placeholder="cth: admin_gudang / outlet_kemang"
+                            placeholder="cth: admin_gudang / outlet_cibeber"
                             class="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium transition-all"
                             style="background:#fdfbf9 !important; border:1.5px solid #d9c4ab !important; color:#3e231c !important;">
                     </div>

@@ -9,7 +9,7 @@
     $curUser = auth()->user();
     $isAdminGudang = in_array($curUser->role, ['admin', 'admin_gudang']);
     $roleName = $isAdminGudang ? 'Admin Gudang (Akses Seluruh Lokasi)' : 'Admin Outlet';
-    $locationName = $curUser->location ?? ($isAdminGudang ? 'Gudang Utama & 5 Outlet' : 'Outlet 1 - Kemang');
+    $locationName = $curUser->location ?? ($isAdminGudang ? 'Gudang Utama & 5 Outlet' : 'Outlet Cibeber');
 @endphp
 
 <div class="dashboard-page">

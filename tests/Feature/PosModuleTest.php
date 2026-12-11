@@ -25,7 +25,7 @@ class PosModuleTest extends TestCase
     {
         // Kasir logs into POS
         $this->post('/login', [
-            'username' => 'kasir_kemang',
+            'username' => 'kasir_cibeber',
             'password' => 'password',
             'login_target' => 'pos',
         ])->assertRedirect(route('pos.index'));
@@ -34,14 +34,14 @@ class PosModuleTest extends TestCase
 
         // Kasir cannot log into WMS
         $this->post('/login', [
-            'username' => 'kasir_kemang',
+            'username' => 'kasir_cibeber',
             'password' => 'password',
             'login_target' => 'wms',
         ])->assertSessionHasErrors('username');
 
         // Outlet WMS admin logs into WMS
         $this->post('/login', [
-            'username' => 'outlet_kemang',
+            'username' => 'outlet_cibeber',
             'password' => 'password',
             'login_target' => 'wms',
         ])->assertRedirect(route('dashboard'));
@@ -50,7 +50,7 @@ class PosModuleTest extends TestCase
 
         // Outlet WMS admin cannot log into POS
         $this->post('/login', [
-            'username' => 'outlet_kemang',
+            'username' => 'outlet_cibeber',
             'password' => 'password',
             'login_target' => 'pos',
         ])->assertSessionHasErrors('username');
@@ -75,9 +75,9 @@ class PosModuleTest extends TestCase
     {
         $adminUtama = User::where('username', 'admin_utama')->firstOrFail();
         $adminGudang = User::where('username', 'admin_gudang')->firstOrFail();
-        $wmsKemang = User::where('username', 'outlet_kemang')->firstOrFail();
-        $kasirKemang = User::where('username', 'kasir_kemang')->firstOrFail();
-        $kasirSudirman = User::where('username', 'kasir_sudirman')->firstOrFail();
+        $wmsKemang = User::where('username', 'outlet_cibeber')->firstOrFail();
+        $kasirKemang = User::where('username', 'kasir_cibeber')->firstOrFail();
+        $kasirSudirman = User::where('username', 'kasir_temu_putih')->firstOrFail();
         $cat = Category::create(['name' => 'Bahan Kopi', 'slug' => 'bahan-kopi']);
 
         $beansKemang = Item::create([
@@ -165,15 +165,15 @@ class PosModuleTest extends TestCase
 
         $this->actingAs($admin)->post(route('pos.settings.update'), [
             'location_id' => $senopati->id,
-            'address' => 'Jl. Senopati No. 88, Jakarta Selatan',
+            'address' => 'Jl. Taman No. 88',
         ])->assertRedirect(route('pos.settings'));
 
         $senopati->refresh();
-        $this->assertEquals('Jl. Senopati No. 88, Jakarta Selatan', $senopati->address);
+        $this->assertEquals('Jl. Taman No. 88', $senopati->address);
 
         $this->actingAs($admin)->get(route('pos.index'))
             ->assertStatus(200)
-            ->assertSee('Outlet 3 - Senopati')
-            ->assertSee('Jl. Senopati No. 88, Jakarta Selatan');
+            ->assertSee('Outlet Taman')
+            ->assertSee('Jl. Taman No. 88');
     }
 }

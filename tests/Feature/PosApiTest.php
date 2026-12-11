@@ -40,20 +40,20 @@ class PosApiTest extends TestCase
         ])->assertStatus(403);
 
         $this->postJson('/api/v1/auth/login', [
-            'username' => 'outlet_kemang',
+            'username' => 'outlet_cibeber',
             'password' => 'password',
         ])->assertStatus(403);
 
         $login = $this->postJson('/api/v1/auth/login', [
-            'username' => 'kasir_kemang',
+            'username' => 'kasir_cibeber',
             'password' => 'password',
-            'device_name' => 'kasir-kemang-1',
+            'device_name' => 'kasir-cibeber-1',
         ]);
 
         $login->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('token_type', 'Bearer')
-            ->assertJsonPath('user.username', 'kasir_kemang')
+            ->assertJsonPath('user.username', 'kasir_cibeber')
             ->assertJsonPath('user.location.code', 'OUTLET-1');
 
         $token = $login->json('token');
@@ -61,7 +61,7 @@ class PosApiTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(200)
-            ->assertJsonPath('user.username', 'kasir_kemang');
+            ->assertJsonPath('user.username', 'kasir_cibeber');
 
         $this->withToken($token)
             ->postJson('/api/v1/auth/logout')
@@ -74,7 +74,7 @@ class PosApiTest extends TestCase
 
     public function test_pos_items_scoping_and_deduct_with_decimals_and_idempotency(): void
     {
-        $kemang = User::where('username', 'kasir_kemang')->firstOrFail();
+        $kemang = User::where('username', 'kasir_cibeber')->firstOrFail();
         $cat = Category::create(['name' => 'Espresso Base', 'slug' => 'espresso-base']);
 
         $gudangItem = Item::create([
@@ -98,7 +98,7 @@ class PosApiTest extends TestCase
         ]);
 
         $token = $this->postJson('/api/v1/auth/login', [
-            'username' => 'kasir_kemang',
+            'username' => 'kasir_cibeber',
             'password' => 'password',
         ])->json('token');
 

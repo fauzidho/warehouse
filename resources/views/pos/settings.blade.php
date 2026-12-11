@@ -53,7 +53,7 @@
                 </label>
                 <input type="text" name="address" id="address"
                        value="{{ old('address', $activeLocation->address) }}"
-                       placeholder="Cth: Jl. Kemang Raya No. 12, Jakarta Selatan"
+                       placeholder="Cth: Jl. Cibeber No. 12"
                        class="w-full rounded-xl px-3.5 py-2.5 text-xs focus:outline-none"
                        style="background:#fdfbf9;border:1.5px solid #d9c4ab;color:#3e231c;">
             </div>

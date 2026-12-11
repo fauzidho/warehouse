@@ -584,7 +584,7 @@
                 'kasir' => 'Kasir POS',
                 default => 'Admin Outlet',
             };
-            $userLocation = $currentUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
+            $userLocation = $currentUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet Cibeber');
         @endphp
 
         {{-- User Card --}}

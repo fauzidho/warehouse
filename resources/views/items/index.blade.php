@@ -49,16 +49,16 @@
     @php
         $currUser = auth()->user();
         $isAdminGudang = in_array($currUser->role, ['admin', 'admin_gudang']);
-        $userAssignedLoc = $currUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
+        $userAssignedLoc = $currUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet Cibeber');
         $selectedLocation = !$isAdminGudang ? $userAssignedLoc : request('location', 'all');
         $availableLocations = [
             'all' => '🌐 Semua Lokasi (Konsolidasi)',
             'Gudang Utama (Pusat)' => '🏢 Gudang Utama (Pusat)',
-            'Outlet 1 - Kemang' => '☕ Outlet 1 - Kemang',
-            'Outlet 2 - Sudirman' => '☕ Outlet 2 - Sudirman',
-            'Outlet 3 - Senopati' => '☕ Outlet 3 - Senopati',
-            'Outlet 4 - Bintaro' => '☕ Outlet 4 - Bintaro',
-            'Outlet 5 - Kelapa Gading' => '☕ Outlet 5 - Kelapa Gading',
+            'Outlet Cibeber' => '☕ Outlet Cibeber',
+            'Outlet Temu Putih' => '☕ Outlet Temu Putih',
+            'Outlet Taman' => '☕ Outlet Taman',
+            'Outlet Metro' => '☕ Outlet Metro',
+            'Outlet Warnas' => '☕ Outlet Warnas',
         ];
     @endphp
 
@@ -138,11 +138,11 @@
                     @if($isAdminGudang)
                         <option value="all" {{ request('location') == 'all' || !request('location') ? 'selected' : '' }}>Semua Lokasi</option>
                         <option value="Gudang Utama (Pusat)" {{ request('location') == 'Gudang Utama (Pusat)' ? 'selected' : '' }}>Gudang Utama (Pusat)</option>
-                        <option value="Outlet 1 - Kemang" {{ request('location') == 'Outlet 1 - Kemang' ? 'selected' : '' }}>Outlet 1 - Kemang</option>
-                        <option value="Outlet 2 - Sudirman" {{ request('location') == 'Outlet 2 - Sudirman' ? 'selected' : '' }}>Outlet 2 - Sudirman</option>
-                        <option value="Outlet 3 - Senopati" {{ request('location') == 'Outlet 3 - Senopati' ? 'selected' : '' }}>Outlet 3 - Senopati</option>
-                        <option value="Outlet 4 - Bintaro" {{ request('location') == 'Outlet 4 - Bintaro' ? 'selected' : '' }}>Outlet 4 - Bintaro</option>
-                        <option value="Outlet 5 - Kelapa Gading" {{ request('location') == 'Outlet 5 - Kelapa Gading' ? 'selected' : '' }}>Outlet 5 - Kelapa Gading</option>
+                        <option value="Outlet Cibeber" {{ request('location') == 'Outlet Cibeber' ? 'selected' : '' }}>Outlet Cibeber</option>
+                        <option value="Outlet Temu Putih" {{ request('location') == 'Outlet Temu Putih' ? 'selected' : '' }}>Outlet Temu Putih</option>
+                        <option value="Outlet Taman" {{ request('location') == 'Outlet Taman' ? 'selected' : '' }}>Outlet Taman</option>
+                        <option value="Outlet Metro" {{ request('location') == 'Outlet Metro' ? 'selected' : '' }}>Outlet Metro</option>
+                        <option value="Outlet Warnas" {{ request('location') == 'Outlet Warnas' ? 'selected' : '' }}>Outlet Warnas</option>
                     @else
                         <option value="{{ $userAssignedLoc }}" selected>{{ $userAssignedLoc }}</option>
                     @endif

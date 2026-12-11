@@ -105,20 +105,20 @@
                             <option value="Gudang Utama (Pusat)" {{ old('location') == 'Gudang Utama (Pusat)' ? 'selected' : '' }}>
                                 🏢 Gudang Utama (Pusat)
                             </option>
-                            <option value="Outlet 1 - Kemang" {{ old('location') == 'Outlet 1 - Kemang' ? 'selected' : '' }}>
-                                ☕ Outlet 1 - Kemang
+                            <option value="Outlet Cibeber" {{ old('location') == 'Outlet Cibeber' ? 'selected' : '' }}>
+                                ☕ Outlet Cibeber
                             </option>
-                            <option value="Outlet 2 - Sudirman" {{ old('location') == 'Outlet 2 - Sudirman' ? 'selected' : '' }}>
-                                ☕ Outlet 2 - Sudirman
+                            <option value="Outlet Temu Putih" {{ old('location') == 'Outlet Temu Putih' ? 'selected' : '' }}>
+                                ☕ Outlet Temu Putih
                             </option>
-                            <option value="Outlet 3 - Senopati" {{ old('location') == 'Outlet 3 - Senopati' ? 'selected' : '' }}>
-                                ☕ Outlet 3 - Senopati
+                            <option value="Outlet Taman" {{ old('location') == 'Outlet Taman' ? 'selected' : '' }}>
+                                ☕ Outlet Taman
                             </option>
-                            <option value="Outlet 4 - Bintaro" {{ old('location') == 'Outlet 4 - Bintaro' ? 'selected' : '' }}>
-                                ☕ Outlet 4 - Bintaro
+                            <option value="Outlet Metro" {{ old('location') == 'Outlet Metro' ? 'selected' : '' }}>
+                                ☕ Outlet Metro
                             </option>
-                            <option value="Outlet 5 - Kelapa Gading" {{ old('location') == 'Outlet 5 - Kelapa Gading' ? 'selected' : '' }}>
-                                ☕ Outlet 5 - Kelapa Gading
+                            <option value="Outlet Warnas" {{ old('location') == 'Outlet Warnas' ? 'selected' : '' }}>
+                                ☕ Outlet Warnas
                             </option>
                         </select>
                         @error('location')
@@ -212,7 +212,7 @@
                                             default => ['label' => 'ADMIN OUTLET', 'text' => 'text-emerald-400', 'badge' => 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25', 'isCentral' => false],
                                         };
                                         $uname = $u->username ?? strtolower(str_replace(' ', '_', $u->name));
-                                        $assignedLoc = $u->location ?? ($roleMeta['isCentral'] ? 'Gudang Utama (Pusat)' : 'Outlet 1 - Kemang');
+                                        $assignedLoc = $u->location ?? ($roleMeta['isCentral'] ? 'Gudang Utama (Pusat)' : 'Outlet Cibeber');
                                     @endphp
                                     <tr class="hover:bg-zinc-800/20 transition-colors">
                                         <td class="py-3.5 px-4" style="max-width:0;">

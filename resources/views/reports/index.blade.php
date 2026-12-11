@@ -10,7 +10,7 @@
     @php
         $repUser = auth()->user();
         $isRepAdminGudang = in_array($repUser->role, ['admin', 'admin_gudang']);
-        $repLocation = $repUser->location ?? ($isRepAdminGudang ? 'Gudang Utama & Seluruh Outlet' : 'Outlet 1 - Kemang');
+        $repLocation = $repUser->location ?? ($isRepAdminGudang ? 'Gudang Utama & Seluruh Outlet' : 'Outlet Cibeber');
     @endphp
 
     {{-- ===== HEADER ===== --}}
