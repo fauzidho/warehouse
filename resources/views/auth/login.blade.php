@@ -72,9 +72,9 @@
                 style="color:#3e231c !important; font-size:1.75rem; line-height:1.2;">
                 HALF KOPI
                 <span class="text-xs px-2.5 py-0.5 rounded-md font-bold align-middle"
-                    style="background:#3e231c; color:#d9c4ab; border:1px solid #3e231c; margin-left:4px;">WMS</span>
+                    style="background:#3e231c; color:#d9c4ab; border:1px solid #3e231c; margin-left:4px;">Login</span>
             </h1>
-            <p class="text-xs font-medium mt-1.5" style="color:#633b30 !important;">Sistem Manajemen Inventori Gudang
+            <p class="text-xs font-medium mt-1.5" style="color:#633b30 !important;">Sistem Login
             </p>
         </div>
 
@@ -118,7 +118,8 @@
                     <label class="block text-xs font-bold mb-1.5" style="color:#3e231c !important;">
                         Masuk Sebagai / Tujuan Sistem
                     </label>
-                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl" style="background:#f5efe8; border:1.5px solid #d9c4ab;">
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl"
+                        style="background:#f5efe8; border:1.5px solid #d9c4ab;">
                         <button type="button" id="targetBtnWms" onclick="setLoginTarget('wms')"
                             class="py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer">
                             WMS (Gudang)
@@ -139,12 +140,11 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
                             style="color:#7d5245;">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
                         </div>
-                        <input type="text" name="username" id="username"
-                            value="{{ old('username') }}"
-                            required
+                        <input type="text" name="username" id="username" value="{{ old('username') }}" required
                             placeholder="cth: admin_gudang / outlet_cibeber"
                             class="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium transition-all"
                             style="background:#fdfbf9 !important; border:1.5px solid #d9c4ab !important; color:#3e231c !important;">
