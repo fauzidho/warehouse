@@ -43,6 +43,12 @@
                 <span>{{ $order->customer_name }}</span>
             </div>
             @endif
+            @if($order->notes)
+            <div class="flex justify-between gap-4">
+                <span>Catatan</span>
+                <span class="text-right italic">{{ $order->notes }}</span>
+            </div>
+            @endif
         </div>
 
         <div class="space-y-2 pb-3 border-b border-dashed" style="border-color:#c4ac91;">
@@ -53,6 +59,9 @@
                         <span>{{ $it->quantity }} &times; Rp {{ number_format($it->unit_price, 0, ',', '.') }}</span>
                         <span class="font-bold" style="color:#18181b;">Rp {{ number_format($it->subtotal, 0, ',', '.') }}</span>
                     </div>
+                    @if($it->notes)
+                        <div class="text-[10px] italic" style="color:#7d5245;">Catatan: {{ $it->notes }}</div>
+                    @endif
                 </div>
             @endforeach
         </div>

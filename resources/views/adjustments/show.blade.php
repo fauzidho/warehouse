@@ -15,9 +15,11 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 Cetak Berita Acara
             </button>
-            <a href="{{ route('adjustments.create') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-all btn-primary-glow">
-                + Opname Baru
-            </a>
+            @if(!auth()->user()->isSuperAdmin())
+                <a href="{{ route('adjustments.create') }}" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-all btn-primary-glow">
+                    + Opname Baru
+                </a>
+            @endif
         </div>
     </div>
 
@@ -58,6 +60,10 @@
             </div>
 
             <div class="sm:text-right space-y-1">
+                <div>
+                    <span class="text-zinc-500">Lokasi Opname:</span>
+                    <span class="text-emerald-400 font-semibold">{{ $adjustment->location ?? '-' }}</span>
+                </div>
                 <div>
                     <span class="text-zinc-500">No Dokumen / BA:</span>
                     <span class="text-zinc-200 font-mono font-semibold">{{ $adjustment->reference_number ?: '-' }}</span>
@@ -105,6 +111,22 @@
                         </tr>
                     @endforeach
                 </tbody>
+                @php
+                    $surplusItemsCount = $adjustment->items->where('quantity', '>', 0)->count();
+                    $deficitItemsCount = $adjustment->items->where('quantity', '<', 0)->count();
+                @endphp
+                <tfoot>
+                    <tr class="border-t-2 border-zinc-700">
+                        <td colspan="3" class="pt-4 text-xs text-zinc-400">
+                            Ringkasan Selisih: <strong class="text-emerald-400">{{ $surplusItemsCount }} item lebih (+)</strong> &bull;
+                            <strong class="text-rose-400">{{ $deficitItemsCount }} item kurang (-)</strong>
+                        </td>
+                        <td class="pt-4 text-right font-bold text-zinc-300 text-xs">TOTAL DAMPAK FINANSIAL:</td>
+                        <td class="pt-4 text-right font-black text-amber-400 text-base">
+                            Rp {{ number_format($adjustment->total_cost, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
 

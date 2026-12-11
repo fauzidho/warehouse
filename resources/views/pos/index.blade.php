@@ -93,6 +93,9 @@
                                 @endif
                             </div>
                             <div class="font-bold text-xs leading-snug line-clamp-2" style="color:#3e231c;">{{ $menu['name'] }}</div>
+                            @if(!empty($menu['description']))
+                                <div class="text-[10px] mt-0.5 line-clamp-1" style="color:#7d5245;">{{ $menu['description'] }}</div>
+                            @endif
                         </div>
 
                         <div class="pt-2 mt-2 border-t flex items-center justify-between" style="border-color:#efe4d8;">
@@ -186,6 +189,12 @@
                        style="background:#fdfbf9;border:1px solid #d9c4ab;color:#3e231c;">
                 <input type="number" id="discountInput" min="0" value="0" placeholder="Diskon Rp" oninput="renderCartTotals()"
                        class="rounded-lg px-2.5 py-1.5 text-xs tabular-nums focus:outline-none"
+                       style="background:#fdfbf9;border:1px solid #d9c4ab;color:#3e231c;">
+            </div>
+
+            <div>
+                <input type="text" id="orderNotesInput" maxlength="500" placeholder="Catatan pesanan (cth: Takeaway, meja 2, pisah es)..."
+                       class="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
                        style="background:#fdfbf9;border:1px solid #d9c4ab;color:#3e231c;">
             </div>
 
@@ -331,11 +340,18 @@
         renderCart();
     }
 
+    function updateItemNotes(index, value) {
+        if (cart[index]) {
+            cart[index].notes = value;
+        }
+    }
+
     function clearCart() {
         cart = [];
         document.getElementById('discountInput').value = 0;
         document.getElementById('cashReceivedInput').value = 0;
         document.getElementById('customerName').value = '';
+        document.getElementById('orderNotesInput').value = '';
         document.getElementById('checkoutError').classList.add('hidden');
         renderCart();
     }
@@ -354,6 +370,7 @@
         const holds = getHolds();
         holds.push({
             label: document.getElementById('customerName').value || ('Hold #' + (holds.length + 1)),
+            notes: document.getElementById('orderNotesInput').value || '',
             items: cart
         });
         saveHolds(holds);
@@ -366,6 +383,7 @@
         if (!picked) return;
         cart = picked.items || [];
         document.getElementById('customerName').value = picked.label.startsWith('Hold #') ? '' : picked.label;
+        document.getElementById('orderNotesInput').value = picked.notes || '';
         saveHolds(holds);
         renderCart();
     }
@@ -451,19 +469,27 @@
         }
 
         container.innerHTML = cart.map((item, idx) => `
-            <div class="py-2 px-2.5 rounded-lg flex items-center justify-between gap-2" style="background:#fdfbf9;border:1px solid #efe4d8;">
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold truncate" style="color:#3e231c;">${item.name}</div>
-                    <div class="text-[11px] tabular-nums" style="color:#633b30;">${formatRp(item.price)}</div>
+            <div class="py-2 px-2.5 rounded-lg space-y-1.5" style="background:#fdfbf9;border:1px solid #efe4d8;">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold truncate" style="color:#3e231c;">${item.name}</div>
+                        <div class="text-[11px] tabular-nums" style="color:#633b30;">${formatRp(item.price)}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="updateQty(${idx}, -1)" class="w-6 h-6 rounded font-bold text-xs cursor-pointer" style="background:#efe4d8;color:#3e231c;">-</button>
+                        <span class="w-6 text-center text-xs font-extrabold tabular-nums">${item.quantity}</span>
+                        <button type="button" onclick="updateQty(${idx}, 1)" class="w-6 h-6 rounded font-bold text-xs cursor-pointer" style="background:#3e231c;color:#ffffff;">+</button>
+                    </div>
+                    <div class="w-20 text-right text-xs font-extrabold tabular-nums shrink-0" style="color:#3e231c;">
+                        ${formatRp(item.price * item.quantity)}
+                    </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="updateQty(${idx}, -1)" class="w-6 h-6 rounded font-bold text-xs cursor-pointer" style="background:#efe4d8;color:#3e231c;">-</button>
-                    <span class="w-6 text-center text-xs font-extrabold tabular-nums">${item.quantity}</span>
-                    <button type="button" onclick="updateQty(${idx}, 1)" class="w-6 h-6 rounded font-bold text-xs cursor-pointer" style="background:#3e231c;color:#ffffff;">+</button>
-                </div>
-                <div class="w-20 text-right text-xs font-extrabold tabular-nums shrink-0" style="color:#3e231c;">
-                    ${formatRp(item.price * item.quantity)}
-                </div>
+                <input type="text" maxlength="255"
+                       value="${String(item.notes || '').replace(/"/g, '&quot;')}"
+                       oninput="updateItemNotes(${idx}, this.value)"
+                       placeholder="Catatan item (less sugar, no ice, extra shot)..."
+                       class="w-full rounded px-2 py-1 text-[11px] focus:outline-none"
+                       style="background:#ffffff;border:1px solid #e7d9c8;color:#3e231c;">
             </div>
         `).join('');
 
@@ -493,11 +519,12 @@
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                 },
                 body: JSON.stringify({
-                    items: cart.map(c => ({ pos_menu_id: c.pos_menu_id, quantity: c.quantity, notes: c.notes })),
+                    items: cart.map(c => ({ pos_menu_id: c.pos_menu_id, quantity: c.quantity, notes: c.notes || null })),
                     payment_method: paymentMethod,
                     discount: discount,
                     cash_received: parseFloat(document.getElementById('cashReceivedInput').value) || 0,
-                    customer_name: document.getElementById('customerName').value || null
+                    customer_name: document.getElementById('customerName').value || null,
+                    notes: document.getElementById('orderNotesInput').value.trim() || null
                 })
             });
 

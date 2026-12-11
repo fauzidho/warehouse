@@ -9,8 +9,10 @@
 
     @php
         $repUser = auth()->user();
-        $isRepAdminGudang = in_array($repUser->role, ['admin', 'admin_gudang']);
+        $isRepAdminGudang = $repUser->isAdmin();
         $repLocation = $repUser->location ?? ($isRepAdminGudang ? 'Gudang Utama & Seluruh Outlet' : 'Outlet Cibeber');
+        $selectedRepLocation = $isRepAdminGudang ? request('location', 'all') : $repLocation;
+        $isDailyView = ($startDate === $endDate);
     @endphp
 
     {{-- ===== HEADER ===== --}}
@@ -18,15 +20,32 @@
         <div>
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 {{ $isRepAdminGudang ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' }}">
                 <span>{{ $isRepAdminGudang ? '🏢' : '☕' }}</span>
-                <span>{{ $isRepAdminGudang ? 'Laporan Konsolidasi (Gudang Utama & 5 Outlet)' : 'Laporan Khusus: ' . $repLocation }}</span>
+                <span>
+                    @if($isRepAdminGudang)
+                        {{ ($selectedRepLocation && $selectedRepLocation !== 'all') ? 'Laporan Lokasi: ' . $selectedRepLocation : 'Laporan Konsolidasi (Gudang Utama & 5 Outlet)' }}
+                    @else
+                        Laporan Harian &amp; Mutasi: {{ $repLocation }}
+                    @endif
+                </span>
             </div>
-            <h2 class="text-xl font-extrabold text-white tracking-tight">Riwayat Pergerakan Stok</h2>
+            <h2 class="text-xl font-extrabold text-white tracking-tight">
+                {{ $isDailyView ? 'Laporan Harian Mutasi Stok' : 'Riwayat Pergerakan & Mutasi Stok' }}
+            </h2>
             <p class="text-xs text-zinc-400 mt-0.5">
                 Periode: <strong class="text-zinc-200">{{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }}</strong>
-                s/d <strong class="text-zinc-200">{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong>
+                @if(!$isDailyView)
+                    s/d <strong class="text-zinc-200">{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong>
+                @else
+                    <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">Harian</span>
+                @endif
             </p>
         </div>
-        <div class="flex items-center gap-2 self-start sm:self-auto">
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button type="button" onclick="setPreset('today')"
+                class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs flex items-center gap-1.5 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Laporan Harian Hari Ini
+            </button>
             <button type="button" onclick="exportReportToExcel()"
                 class="px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/70 font-semibold text-xs flex items-center gap-2 transition-all shadow-sm">
                 <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -50,6 +69,9 @@
         <input type="hidden" name="end_date" id="hiddenEnd" value="{{ $endDate }}">
         <input type="hidden" name="category_id" id="hiddenCategory" value="{{ $categoryId }}">
         <input type="hidden" name="type" id="hiddenType" value="{{ $type }}">
+        @if($isRepAdminGudang)
+            <input type="hidden" name="location" id="hiddenLocation" value="{{ $selectedRepLocation }}">
+        @endif
 
         {{-- Tab Jenis: Tombol besar modern dengan ikon SVG --}}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -94,7 +116,7 @@
                     <button type="button" onclick="setPreset('month')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-medium transition-all">Bulan Ini</button>
                 </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
                     <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Dari Tanggal</label>
                     <input type="date" id="inputStart" value="{{ $startDate }}"
@@ -106,6 +128,23 @@
                     <input type="date" id="inputEnd" value="{{ $endDate }}"
                         onchange="document.getElementById('hiddenEnd').value=this.value"
                         class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Lokasi / Outlet</label>
+                    @if($isRepAdminGudang)
+                        <select id="inputLocation"
+                            onchange="document.getElementById('hiddenLocation').value=this.value"
+                            class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                            <option value="all" {{ $selectedRepLocation === 'all' ? 'selected' : '' }}>Semua Lokasi</option>
+                            @foreach(\App\Models\User::LOCATIONS as $locName)
+                                <option value="{{ $locName }}" {{ $selectedRepLocation === $locName ? 'selected' : '' }}>{{ $locName }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <div class="w-full bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-emerald-300 font-semibold truncate">
+                            📍 {{ $repLocation }}
+                        </div>
+                    @endif
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Kategori Bahan</label>
@@ -179,6 +218,7 @@
                 <thead>
                     <tr class="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase tracking-wider text-[10px]">
                         <th class="py-3 px-4">Tanggal</th>
+                        <th class="py-3 px-4">Lokasi / Outlet</th>
                         <th class="py-3 px-4">Jenis</th>
                         <th class="py-3 px-4">Nama Bahan</th>
                         <th class="py-3 px-4 text-center">Jumlah</th>
@@ -195,6 +235,9 @@
                             <td class="py-3.5 px-4">
                                 <div class="font-semibold text-zinc-200">{{ $tx->date->translatedFormat('d M Y') }}</div>
                                 <div class="text-[10px] text-zinc-500 font-mono">{{ $tx->transaction_code }}</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="text-[11px] font-medium text-emerald-400/90">{{ $tx->location ?? '-' }}</span>
                             </td>
                             <td class="py-3.5 px-4">
                                 @if($tx->type === 'in')
@@ -262,11 +305,20 @@
 
 @push('scripts')
 <script>
-    function setType(val) {
-        document.getElementById('hiddenType').value = val;
+    function syncFilterHiddens() {
         document.getElementById('hiddenCategory').value = document.getElementById('inputCategory').value;
         document.getElementById('hiddenStart').value = document.getElementById('inputStart').value;
         document.getElementById('hiddenEnd').value = document.getElementById('inputEnd').value;
+        const locEl = document.getElementById('inputLocation');
+        const hiddenLoc = document.getElementById('hiddenLocation');
+        if (locEl && hiddenLoc) {
+            hiddenLoc.value = locEl.value;
+        }
+    }
+
+    function setType(val) {
+        document.getElementById('hiddenType').value = val;
+        syncFilterHiddens();
         document.getElementById('reportForm').submit();
     }
 
@@ -289,9 +341,7 @@
 
         document.getElementById('inputStart').value = start;
         document.getElementById('inputEnd').value = end;
-        document.getElementById('hiddenStart').value = start;
-        document.getElementById('hiddenEnd').value = end;
-        document.getElementById('hiddenCategory').value = document.getElementById('inputCategory').value;
+        syncFilterHiddens();
         document.getElementById('reportForm').submit();
     }
 

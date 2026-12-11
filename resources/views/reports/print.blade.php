@@ -114,9 +114,22 @@
             <div class="subbrand">Gudang & Central Supply Chain &bull; Alamat: -</div>
             <div class="subbrand">Kontak: -</div>
         </div>
+        @php
+            $printUser = auth()->user();
+            $printLocation = $printUser->isAdmin()
+                ? (request('location') && request('location') !== 'all' ? request('location') : 'Semua Lokasi (Konsolidasi)')
+                : ($printUser->location ?? '-');
+            $isDailyPrint = ($startDate === $endDate);
+        @endphp
         <div class="title">
-            <h2>Laporan Rekapitulasi Mutasi Stok</h2>
-            <p>Periode: <strong>{{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }}</strong> s/d <strong>{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong></p>
+            <h2>{{ $isDailyPrint ? 'Laporan Harian Mutasi Stok' : 'Laporan Rekapitulasi Mutasi Stok' }}</h2>
+            <p>
+                Periode: <strong>{{ \Carbon\Carbon::parse($startDate)->translatedFormat('d M Y') }}</strong>
+                @if(!$isDailyPrint)
+                    s/d <strong>{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong>
+                @endif
+            </p>
+            <p>Lokasi / Outlet: <strong>{{ $printLocation }}</strong></p>
             @if($selectedCategory)
                 <p>Kategori: <strong>{{ $selectedCategory->name }}</strong></p>
             @endif
@@ -129,6 +142,7 @@
             <tr>
                 <th style="width: 25px;">No</th>
                 <th>Tanggal</th>
+                <th>Lokasi</th>
                 <th>No Bukti / Transaksi</th>
                 <th>Tipe</th>
                 <th>Bahan Baku</th>
@@ -148,6 +162,7 @@
                 <tr>
                     <td class="text-center">{{ $idx + 1 }}</td>
                     <td>{{ $tx->date->format('d/m/Y') }}</td>
+                    <td>{{ $tx->location ?? '-' }}</td>
                     <td><strong>{{ $tx->transaction_code }}</strong></td>
                     <td class="text-center">
                         @if($tx->type === 'in') MASUK @elseif($tx->type === 'out') KELUAR @else OPNAME @endif
@@ -169,13 +184,13 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9" class="text-center" style="padding: 20px;">Tidak ada pergerakan stok pada periode ini.</td>
+                    <td colspan="10" class="text-center" style="padding: 20px;">Tidak ada pergerakan stok pada periode ini.</td>
                 </tr>
             @endforelse
         </tbody>
         <tfoot>
             <tr style="background: #fbf8f5; font-weight: bold;">
-                <td colspan="7" class="text-right">TOTAL NILAI TRANSAKSI MUTASI:</td>
+                <td colspan="8" class="text-right">TOTAL NILAI TRANSAKSI MUTASI:</td>
                 <td class="text-right">Rp {{ number_format($totalNilai, 0, ',', '.') }}</td>
                 <td></td>
             </tr>

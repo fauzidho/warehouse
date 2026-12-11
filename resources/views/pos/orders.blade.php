@@ -67,10 +67,16 @@
                                 @foreach($order->items as $it)
                                     <div class="text-[11px]" style="color:#3e231c;">
                                         {{ $it->quantity }}&times; {{ $it->menu_name }}
+                                        @if($it->notes)
+                                            <span class="text-[10px] italic" style="color:#7d5245;">({{ $it->notes }})</span>
+                                        @endif
                                     </div>
                                 @endforeach
                                 @if($order->customer_name)
                                     <div class="text-[10px] mt-0.5" style="color:#7d5245;">Pelanggan: {{ $order->customer_name }}</div>
+                                @endif
+                                @if($order->notes)
+                                    <div class="text-[10px] italic mt-0.5" style="color:#633b30;">Catatan: {{ $order->notes }}</div>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 uppercase font-bold text-[11px]" style="color:#633b30;">
