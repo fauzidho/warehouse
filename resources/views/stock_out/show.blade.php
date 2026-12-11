@@ -61,6 +61,10 @@
 
             <div class="sm:text-right space-y-1">
                 <div>
+                    <span class="text-zinc-500">Lokasi Asal:</span>
+                    <span class="text-emerald-400 font-semibold">{{ $stockOut->location ?? '-' }}</span>
+                </div>
+                <div>
                     <span class="text-zinc-500">No Requisisi:</span>
                     <span class="text-zinc-200 font-mono font-semibold">{{ $stockOut->reference_number ?: '-' }}</span>
                 </div>

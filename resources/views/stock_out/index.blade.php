@@ -12,13 +12,24 @@
             <p class="text-xs text-zinc-400">Pengeluaran biji kopi, susu, sirup untuk operasional atau bahan rusak.</p>
         </div>
 
-        <a href="{{ route('stock-out.create') }}"
-            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-amber-950/40 transition-all self-start sm:self-auto">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/>
-            </svg>
-            Catat Pengeluaran Bahan
-        </a>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            @if(auth()->user()->isAdmin())
+                <a href="{{ route('stock-out.create', ['mode' => 'distribution']) }}"
+                    class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/40 hover:border-amber-500/70 font-bold text-xs flex items-center gap-2 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                    </svg>
+                    Distribusi ke Outlet
+                </a>
+            @endif
+            <a href="{{ route('stock-out.create') }}"
+                class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-amber-950/40 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/>
+                </svg>
+                Catat Pengeluaran Bahan
+            </a>
+        </div>
     </div>
 
     <!-- Filters -->
@@ -78,7 +89,15 @@
                             </td>
 
                             <td class="py-4 px-4">
-                                <div class="font-semibold text-white">{{ $tx->destination_or_reason }}</div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-semibold text-white">{{ $tx->destination_or_reason }}</span>
+                                    @if(str_starts_with($tx->destination_or_reason ?? '', 'Distribusi ke '))
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">Distribusi</span>
+                                    @endif
+                                </div>
+                                @if($tx->location)
+                                    <div class="text-[11px] text-emerald-400/90 mt-0.5">Lokasi: {{ $tx->location }}</div>
+                                @endif
                                 @if($tx->reference_number)
                                     <div class="text-[11px] text-zinc-400 font-mono">Requisisi: {{ $tx->reference_number }}</div>
                                 @endif
