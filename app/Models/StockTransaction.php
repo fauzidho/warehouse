@@ -55,11 +55,13 @@ class StockTransaction extends Model
         });
 
         static::saved(function (StockTransaction $transaction) {
-            try {
-                app(\App\Services\FirestoreService::class)->syncTransaction($transaction);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Firestore transaction sync failed: ' . $e->getMessage());
-            }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transaction) {
+                try {
+                    app(\App\Services\FirestoreService::class)->syncTransaction($transaction);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Firestore transaction sync failed: ' . $e->getMessage());
+                }
+            });
         });
     }
 

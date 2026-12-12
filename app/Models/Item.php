@@ -52,11 +52,13 @@ class Item extends Model
         });
 
         static::saved(function (Item $item) {
-            try {
-                app(\App\Services\FirestoreService::class)->syncItem($item);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Firestore item sync failed: ' . $e->getMessage());
-            }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($item) {
+                try {
+                    app(\App\Services\FirestoreService::class)->syncItem($item);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Firestore item sync failed: ' . $e->getMessage());
+                }
+            });
         });
 
         static::deleted(function (Item $item) {
