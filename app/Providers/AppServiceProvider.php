@@ -67,6 +67,17 @@ class AppServiceProvider extends ServiceProvider
             \Illuminate\Support\Facades\Log::warning('Auto-provisioning notice: ' . $e->getMessage());
         }
 
+        // Initialize each temporary SQLite copy after migrations and optional import.
+        if (!app()->runningInConsole() && !app()->environment('testing')
+            && config('database.default') === 'sqlite'
+            && config('database.connections.sqlite.database') === '/tmp/database.sqlite') {
+            try {
+                \App\Console\Commands\SyncOutletCatalog::prepareTemporaryCatalog();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         view()->composer('*', function ($view) {
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('items')) {
