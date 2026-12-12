@@ -20,6 +20,9 @@ class StockOutController extends Controller
             ->accessibleBy(Auth::user())
             ->where('type', 'out');
 
+        if ($request->filled('location_id')) {
+            $query->where('location_id', $request->integer('location_id'));
+        }
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -71,42 +74,41 @@ class StockOutController extends Controller
             'reference_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.item_id' => ['required', 'exists:items,id'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
+            'items.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
+            'items.*.quantity' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
-        // Cek lokasi & stok tiap item sebelum eksekusi
-        foreach ($validated['items'] as $it) {
-            $item = Item::find($it['item_id']);
-            if ($item && !$user->canAccessLocationId($item->location_id)) {
-                return back()->withInput()->withErrors([
-                    'items' => "Akses ditolak: {$item->name} bukan milik lokasi {$user->assignedLocation()}.",
+        return DB::transaction(function () use ($validated, $user) {
+            $rows = $validated['items'];
+            $locked = Item::whereIn('id', array_column($rows, 'item_id'))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($locked->count() !== count($rows) || (!$user->isAdmin() && !$user->location_id)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => 'Periksa akun lokasi dan daftar bahan.',
                 ]);
             }
-            if ($item && $item->current_stock < $it['quantity']) {
-                return back()->withInput()->withErrors([
-                    'items' => "Stok untuk {$item->name} tidak mencukupi! Tersedia: {$item->current_stock} {$item->unit}, diminta: {$it['quantity']} {$item->unit}."
-                ]);
+            $txLocationId = $locked->first()?->location_id;
+            foreach ($rows as $row) {
+                $item = $locked->get((int) $row['item_id']);
+                if (!$item || !$txLocationId || !$user->canAccessLocationId($txLocationId)
+                    || (int) $item->location_id !== (int) $txLocationId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => 'Gunakan satu lokasi yang diizinkan per transaksi.',
+                    ]);
+                }
+                if ($row['quantity'] > $item->current_stock) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => "Stok {$item->name} tidak mencukupi.",
+                    ]);
+                }
             }
-        }
-
-        $firstItem = Item::find($validated['items'][0]['item_id']);
-        $txLocationId = $user->isAdmin()
-            ? ($firstItem?->location_id ?? Location::mainId())
-            : $user->assignedLocationId();
-
-        return DB::transaction(function () use ($validated, $txLocationId) {
             $datePrefix = Carbon::parse($validated['date'])->format('Ymd');
-            $latestTx = StockTransaction::where('type', 'out')
-                ->where('transaction_code', 'like', "OUT-{$datePrefix}-%")
-                ->count();
-            $seqNumber = str_pad($latestTx + 1, 4, '0', STR_PAD_LEFT);
-            $transactionCode = "OUT-{$datePrefix}-{$seqNumber}";
+            $transactionCode = "OUT-{$datePrefix}-" . bin2hex(random_bytes(8));
 
             $totalCost = 0;
             foreach ($validated['items'] as $it) {
-                $item = Item::find($it['item_id']);
+                $item = $locked->get((int) $it['item_id']);
                 $totalCost += ($it['quantity'] * ($item->cost_price ?? 0));
             }
 
@@ -123,7 +125,7 @@ class StockOutController extends Controller
             ]);
 
             foreach ($validated['items'] as $itemData) {
-                $item = Item::find($itemData['item_id']);
+                $item = $locked->get((int) $itemData['item_id']);
                 $subtotal = $itemData['quantity'] * ($item->cost_price ?? 0);
 
                 StockTransactionItem::create([
@@ -138,15 +140,13 @@ class StockOutController extends Controller
 
                 // Kurangi stok
                 $item->current_stock -= $itemData['quantity'];
-                if ($item->current_stock < 0) {
-                    $item->current_stock = 0;
-                }
+                $item->current_stock = round($item->current_stock, 2);
                 $item->save();
             }
 
             return redirect()->route('stock-out.show', $transaction)
                 ->with('success', "Pengeluaran stok {$transaction->transaction_code} berhasil dicatat!");
-        });
+        }, 3);
     }
 
     public function show(StockTransaction $stockOut)

@@ -95,3 +95,11 @@ Route::middleware('auth')->group(function () {
         });
     });
 });
+
+Route::middleware(['auth', 'role:admin_utama,admin,admin_gudang,admin_outlet,pegawai'])
+    ->prefix('wms')->controller(\App\Http\Controllers\WarehouseOperationsController::class)
+    ->group(function () {
+        Route::post('transfers', 'transfer')->name('wms.transfers');
+        Route::get('daily', 'daily')->name('wms.daily');
+        Route::get('monthly', 'monthly')->name('wms.monthly');
+    });

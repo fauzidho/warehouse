@@ -42,6 +42,9 @@ class StockAdjustmentController extends Controller
             ->accessibleBy(Auth::user())
             ->orderBy('name');
 
+        if ($request->filled('location_id')) {
+            $query->where('location_id', $request->integer('location_id'));
+        }
         if ($categoryId) {
             $query->where('category_id', $categoryId);
         }
@@ -57,48 +60,71 @@ class StockAdjustmentController extends Controller
     {
         $user = Auth::user();
         $validated = $request->validate([
-            'date' => ['required', 'date'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'monthly' => ['sometimes', 'boolean'],
+            'adjustments.*.system_stock' => ['required_if:monthly,1,true', 'numeric'],
             'reference_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
             'adjustments' => ['required', 'array', 'min:1'],
-            'adjustments.*.item_id' => ['required', 'exists:items,id'],
-            'adjustments.*.physical_stock' => ['required', 'numeric', 'min:0'],
+            'adjustments.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
+            'adjustments.*.physical_stock' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'adjustments.*.reason' => ['nullable', 'string'],
         ]);
 
-        foreach ($validated['adjustments'] as $adj) {
-            $item = Item::find($adj['item_id']);
-            if ($item && !$user->canAccessLocationId($item->location_id)) {
-                return back()->withInput()->withErrors([
-                    'adjustments' => "Akses ditolak: {$item->name} bukan milik lokasi {$user->assignedLocation()}.",
+        return DB::transaction(function () use ($validated, $user) {
+            $rows = $validated['adjustments'];
+            $locked = Item::whereIn('id', array_column($rows, 'item_id'))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($locked->count() !== count($rows) || (!$user->isAdmin() && !$user->location_id)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'adjustments' => 'Periksa akun lokasi dan daftar bahan.',
                 ]);
             }
-        }
-
-        $firstItem = Item::find($validated['adjustments'][0]['item_id']);
-        $txLocationId = $user->isAdmin()
-            ? ($firstItem?->location_id ?? Location::mainId())
-            : $user->assignedLocationId();
-
-        return DB::transaction(function () use ($validated, $txLocationId) {
+            $txLocationId = $locked->first()?->location_id;
+            foreach ($rows as $row) {
+                $item = $locked->get((int) $row['item_id']);
+                if (!$item || !$txLocationId || !$user->canAccessLocationId($txLocationId)
+                    || (int) $item->location_id !== (int) $txLocationId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'adjustments' => 'Gunakan satu lokasi yang diizinkan per transaksi.',
+                    ]);
+                }
+                if (!empty($validated['monthly']) &&
+                    (!isset($row['system_stock']) || (float) $row['system_stock'] !== (float) $item->current_stock)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'adjustments' => 'Stok berubah. Muat ulang dan hitung kembali.',
+                    ]);
+                }
+            }
             $datePrefix = Carbon::parse($validated['date'])->format('Ymd');
-            $latestTx = StockTransaction::where('type', 'adjustment')
-                ->where('transaction_code', 'like', "ADJ-{$datePrefix}-%")
-                ->count();
-            $seqNumber = str_pad($latestTx + 1, 4, '0', STR_PAD_LEFT);
-            $transactionCode = "ADJ-{$datePrefix}-{$seqNumber}";
+            $transactionCode = "ADJ-{$datePrefix}-" . bin2hex(random_bytes(8));
+            $monthly = !empty($validated['monthly']);
+            if ($monthly) {
+                $date = Carbon::parse($validated['date']);
+                $exists = StockTransactionItem::whereIn('item_id', $locked->keys())
+                    ->whereHas('transaction', fn($q) => $q->where('location_id', $txLocationId)
+                        ->where('type', 'adjustment')->where('transaction_code', 'like', 'MON-%')
+                        ->whereBetween('date', [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()]))
+                    ->exists();
+                if ($exists) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'adjustments' => 'Bahan sudah diopname pada bulan tersebut.',
+                    ]);
+                }
+                $transactionCode = 'MON-' . substr($transactionCode, 4);
+            }
 
             $adjustedItems = [];
             $totalCostImpact = 0;
 
             foreach ($validated['adjustments'] as $adj) {
-                $item = Item::find($adj['item_id']);
+                $item = $locked->get((int) $adj['item_id']);
                 $physicalStock = floatval($adj['physical_stock']);
                 $systemStock = floatval($item->current_stock);
-                $diff = $physicalStock - $systemStock;
+                $diff = round($physicalStock - $systemStock, 2);
 
                 // Hanya simpan item yang ada selisih, atau semua jika sengaja di-opname
-                if (abs($diff) > 0.001 || !empty($adj['reason'])) {
+                if ($monthly || abs($diff) > 0.001 || !empty($adj['reason'])) {
                     $adjustedItems[] = [
                         'item' => $item,
                         'diff' => $diff,
@@ -121,7 +147,7 @@ class StockAdjustmentController extends Controller
                 'date' => $validated['date'],
                 'user_id' => Auth::id(),
                 'location_id' => $txLocationId,
-                'destination_or_reason' => 'Stock Opname Fisik Gudang',
+                'destination_or_reason' => $monthly ? 'Opname bulanan' : 'Opname fisik',
                 'reference_number' => $validated['reference_number'] ?? 'SO-' . $datePrefix,
                 'notes' => $validated['notes'] ?? null,
                 'total_cost' => $totalCostImpact,
@@ -146,9 +172,12 @@ class StockAdjustmentController extends Controller
                 $item->save();
             }
 
+            if ($monthly && request()->expectsJson()) {
+                return response()->json(['code'=>$transaction->transaction_code, 'count'=>count($adjustedItems)], 201);
+            }
             return redirect()->route('adjustments.show', $transaction)
                 ->with('success', "Stock Opname {$transaction->transaction_code} berhasil diproses dan stok disesuaikan.");
-        });
+        }, 3);
     }
 
     public function show(StockTransaction $adjustment)
