@@ -4,7 +4,7 @@
     "name": "firebase-vendor"
   },
   "resources/css/app.css": {
-    "file": "assets/app-0XgG_2P2.css",
+    "file": "assets/app-C2BZ-fBs.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,7 +13,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BuS5KDQM.js",
+    "file": "assets/app-CurDh0XY.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -22,7 +22,7 @@
     ]
   },
   "resources/js/firebase.js": {
-    "file": "assets/firebase-DEkJLVfQ.js",
+    "file": "assets/firebase-BT7rXg0L.js",
     "name": "firebase",
     "src": "resources/js/firebase.js",
     "isDynamicEntry": true,
