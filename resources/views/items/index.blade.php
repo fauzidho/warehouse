@@ -1,83 +1,123 @@
 @extends('layouts.app')
 
 @section('title', 'Katalog Bahan Baku')
-@section('page-title', 'Bahan Baku Gudang')
-@section('page-subtitle', 'Daftar seluruh bahan baku, biji kopi, dairy, sirup, dan packaging')
+@section('page-title', 'Bahan Baku')
+@section('page-subtitle', 'Katalog dan persediaan bahan baku gudang & outlet')
 
 @section('content')
-<div class="space-y-6">
-    <!-- Header with Action Button -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <h2 class="text-xl font-extrabold text-white tracking-tight">Katalog Stok Bahan Baku</h2>
-            <p class="text-xs text-zinc-400">Kelola dan pantau stok bahan espresso, kitchen, dan packaging.</p>
-        </div>
+@php
+    $currUser = auth()->user();
+    $isAdminGudang = $currUser->isAdmin();
+    $userAssignedLoc = $currUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet Cibeber');
+    $selectedLocation = !$isAdminGudang ? $userAssignedLoc : request('location', 'all');
+    $availableLocations = [
+        'all' => 'Semua Lokasi',
+        'Gudang Utama (Pusat)' => 'Gudang Utama (Pusat)',
+        'Outlet Cibeber' => 'Outlet Cibeber',
+        'Outlet Temu Putih' => 'Outlet Temu Putih',
+        'Outlet Taman' => 'Outlet Taman',
+        'Outlet Metro' => 'Outlet Metro',
+        'Outlet Warnas' => 'Outlet Warnas',
+    ];
+    $hasActiveFilter = request()->hasAny(['search', 'category', 'status']) || ($isAdminGudang && request('location') && request('location') !== 'all');
+@endphp
 
-        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <!-- Tombol Ekspor Excel -->
-            <button type="button" onclick="exportCurrentTableToExcel()"
-                class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/70 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
-                title="Ekspor seluruh data bahan baku ke format Excel">
-                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+<div class="space-y-5">
+    {{-- Hero Banner (Cokelat Tua & Beige) --}}
+    <div class="hero-brown relative overflow-hidden rounded-2xl p-6 sm:p-7"
+        style="background:linear-gradient(125deg, #3e231c 0%, #4f2e25 58%, #653c30 100%); border:1px solid #c4ac91; box-shadow:0 12px 28px -8px rgba(62,35,28,0.32);">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="space-y-4 max-w-2xl relative z-10">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-widest" style="color:#d9c4ab;">
+                        HALF KOPI &bull; MANAJEMEN GUDANG
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-1" style="color:#ffffff;">
+                        Bahan Baku
+                    </h2>
+                    <p class="text-xs mt-1.5" style="color:rgba(245,235,224,0.88);">
+                        @if($isAdminGudang)
+                            Pantau katalog &amp; persediaan bahan pada 1 Gudang Utama dan 5 Outlet ({{ $selectedLocation === 'all' ? 'Semua Lokasi' : $selectedLocation }}).
+                        @else
+                            Menampilkan stok bahan baku khusus untuk <strong style="color:#ffffff;">{{ $userAssignedLoc }}</strong>.
+                        @endif
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    @if($isAdminGudang)
+                        <a href="{{ route('items.create') }}"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition-all shadow-sm"
+                            style="background:#d9c4ab; color:#3e231c; text-decoration:none;"
+                            onmouseover="this.style.background='#f5ebe0';"
+                            onmouseout="this.style.background='#d9c4ab';">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            Tambah Bahan
+                        </a>
+
+                        <button type="button" onclick="openExcelImportModal()"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                            style="background:rgba(217,196,171,0.12); color:#fdfbf9; border:1px solid rgba(217,196,171,0.45);"
+                            onmouseover="this.style.background='rgba(217,196,171,0.22)';"
+                            onmouseout="this.style.background='rgba(217,196,171,0.12)';">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            Impor Excel
+                        </button>
+                    @endif
+
+                    <button type="button" onclick="exportCurrentTableToExcel()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                        style="background:rgba(217,196,171,0.12); color:#fdfbf9; border:1px solid rgba(217,196,171,0.45);"
+                        onmouseover="this.style.background='rgba(217,196,171,0.22)';"
+                        onmouseout="this.style.background='rgba(217,196,171,0.12)';"
+                        title="Ekspor katalog halaman ini ke Excel">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        Ekspor Halaman
+                    </button>
+                </div>
+            </div>
+
+            {{-- Ilustrasi Kemasan Kopi Half Kopi (Cokelat & Beige) --}}
+            <div class="hidden md:flex items-center justify-end shrink-0 pr-2">
+                <svg width="168" height="114" viewBox="0 0 168 114" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="96" cy="54" r="46" fill="#d9c4ab" fill-opacity="0.22"/>
+                    <path d="M18 106C28 84 52 72 86 72C120 72 146 84 158 106H18Z" fill="#b78a5d"/>
+                    <path d="M52 24H106L113 94H45L52 24Z" fill="#fdf6ec" stroke="#d9c4ab" stroke-width="2"/>
+                    <path d="M50 24L54 14H104L108 24H50Z" fill="#d9c4ab"/>
+                    <rect x="57" y="42" width="44" height="36" rx="5" fill="#3e231c"/>
+                    <text x="79" y="65" text-anchor="middle" fill="#f5ebe0" font-size="15" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">HC</text>
+                    <path d="M113 55C124 41 140 36 150 42C143 57 128 63 113 55Z" fill="#d9c4ab"/>
+                    <path d="M112 68C124 62 138 64 144 74C132 80 119 77 112 68Z" fill="#c4ac91"/>
+                    <ellipse cx="105" cy="96" rx="8" ry="5" transform="rotate(-18 105 96)" fill="#4f2e25"/>
+                    <ellipse cx="122" cy="99" rx="7" ry="4.5" transform="rotate(14 122 99)" fill="#3e231c"/>
                 </svg>
-                Ekspor Excel
-            </button>
-
-            @if(auth()->user()->isAdmin())
-                <!-- Tombol Konversi & Impor Excel -->
-                <button type="button" onclick="openExcelImportModal()"
-                    class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-850 text-amber-300 hover:text-amber-200 border border-amber-500/40 hover:border-amber-500/80 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    Konversi & Impor Excel
-                </button>
-
-                <!-- Tombol Tambah Manual -->
-                <a href="{{ route('items.create') }}"
-                    class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-xs flex items-center gap-1.5 btn-primary-glow">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    Tambah Bahan Baru
-                </a>
-            @endif
+            </div>
         </div>
     </div>
 
-    @php
-        $currUser = auth()->user();
-        $isAdminGudang = in_array($currUser->role, ['admin', 'admin_gudang']);
-        $userAssignedLoc = $currUser->location ?? ($isAdminGudang ? 'Gudang Utama (Pusat)' : 'Outlet Cibeber');
-        $selectedLocation = !$isAdminGudang ? $userAssignedLoc : request('location', 'all');
-        $availableLocations = [
-            'all' => '🌐 Semua Lokasi (Konsolidasi)',
-            'Gudang Utama (Pusat)' => '🏢 Gudang Utama (Pusat)',
-            'Outlet Cibeber' => '☕ Outlet Cibeber',
-            'Outlet Temu Putih' => '☕ Outlet Temu Putih',
-            'Outlet Taman' => '☕ Outlet Taman',
-            'Outlet Metro' => '☕ Outlet Metro',
-            'Outlet Warnas' => '☕ Outlet Warnas',
-        ];
-    @endphp
-
-    <!-- Quick Location Filter Pills -->
-    <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+    {{-- Quick Location Pills / Locked Outlet Info --}}
+    <div style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; padding:1rem 1.25rem; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
             <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Pilih Lokasi Inventori Gudang & Outlet</h3>
+                <span style="width:8px; height:8px; border-radius:9999px; background:#3e231c; display:inline-block;"></span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:#3e231c;">
+                    Filter Cepat Lokasi Gudang &amp; 5 Outlet
+                </span>
             </div>
             @if(!$isAdminGudang)
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold"
+                    style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; border-radius:8px;">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                    Hak Akses: Terkunci ke {{ $userAssignedLoc }}
+                    Terkunci ke {{ $userAssignedLoc }}
                 </span>
             @else
-                <span class="text-[11px] text-zinc-400">
-                    Akses Admin: Menampilkan 1 Gudang Utama + 5 Outlet
-                </span>
+                <span class="text-[11px] font-medium" style="color:#7d5245;">1 Gudang Utama + 5 Outlet</span>
             @endif
         </div>
 
@@ -86,42 +126,55 @@
                 @foreach($availableLocations as $locKey => $locLabel)
                     @php $isActive = $selectedLocation === $locKey || ($locKey === 'all' && empty(request('location'))); @endphp
                     <a href="{{ route('items.index', array_merge(request()->query(), ['location' => $locKey])) }}"
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 {{ $isActive ? 'bg-amber-500 text-zinc-950 font-bold shadow-md shadow-amber-500/20' : 'bg-zinc-950 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60' }}">
-                        {{ $locLabel }}
+                        class="px-3 py-1.5 text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap"
+                        style="{{ $isActive
+                            ? 'background:#3e231c; color:#ffffff; border:1px solid #3e231c; border-radius:10px; text-decoration:none; box-shadow:0 3px 10px rgba(62,35,28,0.2);'
+                            : 'background:#fdfbf9; color:#3e231c; border:1px solid #d9c4ab; border-radius:10px; text-decoration:none;' }}">
+                        <span>{{ $locKey === 'all' ? '🌐' : (str_contains($locKey, 'Utama') ? '🏢' : '☕') }}</span>
+                        <span>{{ $locLabel }}</span>
                     </a>
                 @endforeach
             </div>
         @else
-            <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between text-xs text-zinc-300">
+            <div class="p-3 flex items-center justify-between text-xs"
+                style="background:#fdfbf9; border:1px solid #d9c4ab; border-radius:10px; color:#3e231c;">
                 <div class="flex items-center gap-2">
-                    <span class="text-base">📍</span>
+                    <span>📍</span>
                     <span>Anda bertugas di <strong>{{ $userAssignedLoc }}</strong>. Stok di bawah disaring khusus untuk outlet Anda.</span>
                 </div>
             </div>
         @endif
     </div>
 
-    <!-- Filters & Search Bar -->
-    <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 sm:p-5">
-        <form method="GET" action="{{ route('items.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            @if(request('location'))
-                <input type="hidden" name="location" value="{{ request('location') }}">
-            @endif
-
-            <!-- Search Keyword -->
-            <div class="lg:col-span-2">
-                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Cari Nama Bahan</label>
-                <div class="relative">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cth: Espresso, Susu, BN-HB..."
-                        class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-4 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500 transition-all">
-                </div>
+    {{-- Search & Filter Bar --}}
+    <div style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; padding:1rem 1.25rem; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
+        <form method="GET" action="{{ route('items.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+            <div class="lg:col-span-4">
+                <label class="block text-[11px] font-bold mb-1" style="color:#633b30;">Cari bahan</label>
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Nama atau deskripsi..."
+                    class="w-full rounded-xl px-3.5 py-2 text-xs">
             </div>
 
-            <!-- Filter Kategori -->
-            <div>
-                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Kategori</label>
-                <select name="category" class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
-                    <option value="">Semua Kategori</option>
+            <div class="lg:col-span-3">
+                <label class="block text-[11px] font-bold mb-1" style="color:#633b30;">Lokasi</label>
+                <select name="location" {{ !$isAdminGudang ? 'disabled' : '' }}
+                    class="w-full rounded-xl px-3 py-2 text-xs {{ !$isAdminGudang ? 'opacity-70 cursor-not-allowed' : '' }}">
+                    @if($isAdminGudang)
+                        @foreach($availableLocations as $locKey => $locLabel)
+                            <option value="{{ $locKey }}" {{ ($selectedLocation === $locKey || ($locKey === 'all' && !request('location'))) ? 'selected' : '' }}>
+                                {{ $locLabel }}
+                            </option>
+                        @endforeach
+                    @else
+                        <option value="{{ $userAssignedLoc }}" selected>{{ $userAssignedLoc }}</option>
+                    @endif
+                </select>
+            </div>
+
+            <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold mb-1" style="color:#633b30;">Kategori</label>
+                <select name="category" class="w-full rounded-xl px-3 py-2 text-xs">
+                    <option value="">Semua kategori</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->id }}" {{ request('category') == $cat->id ? 'selected' : '' }}>
                             {{ $cat->name }}
@@ -130,166 +183,320 @@
                 </select>
             </div>
 
-            <!-- Filter Lokasi (Dropdown) -->
-            <div>
-                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Lokasi Stok</label>
-                <select name="location" {{ !$isAdminGudang ? 'disabled' : '' }}
-                    class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 {{ !$isAdminGudang ? 'opacity-70 cursor-not-allowed' : '' }}">
-                    @if($isAdminGudang)
-                        <option value="all" {{ request('location') == 'all' || !request('location') ? 'selected' : '' }}>Semua Lokasi</option>
-                        <option value="Gudang Utama (Pusat)" {{ request('location') == 'Gudang Utama (Pusat)' ? 'selected' : '' }}>Gudang Utama (Pusat)</option>
-                        <option value="Outlet Cibeber" {{ request('location') == 'Outlet Cibeber' ? 'selected' : '' }}>Outlet Cibeber</option>
-                        <option value="Outlet Temu Putih" {{ request('location') == 'Outlet Temu Putih' ? 'selected' : '' }}>Outlet Temu Putih</option>
-                        <option value="Outlet Taman" {{ request('location') == 'Outlet Taman' ? 'selected' : '' }}>Outlet Taman</option>
-                        <option value="Outlet Metro" {{ request('location') == 'Outlet Metro' ? 'selected' : '' }}>Outlet Metro</option>
-                        <option value="Outlet Warnas" {{ request('location') == 'Outlet Warnas' ? 'selected' : '' }}>Outlet Warnas</option>
-                    @else
-                        <option value="{{ $userAssignedLoc }}" selected>{{ $userAssignedLoc }}</option>
-                    @endif
+            <div class="lg:col-span-2">
+                <label class="block text-[11px] font-bold mb-1" style="color:#633b30;">Status stok</label>
+                <select name="status" class="w-full rounded-xl px-3 py-2 text-xs">
+                    <option value="">Semua status</option>
+                    <option value="low" {{ request('status') == 'low' ? 'selected' : '' }}>Menipis (&le; Min)</option>
+                    <option value="out" {{ request('status') == 'out' ? 'selected' : '' }}>Habis (0)</option>
+                    <option value="safe" {{ request('status') == 'safe' ? 'selected' : '' }}>Aman</option>
                 </select>
             </div>
 
-            <!-- Filter Status Stok -->
-            <div>
-                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Status Stok</label>
-                <div class="flex gap-2">
-                    <select name="status" class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
-                        <option value="">Semua Status</option>
-                        <option value="low" {{ request('status') == 'low' ? 'selected' : '' }}>Stok Menipis (&le; Min)</option>
-                        <option value="out" {{ request('status') == 'out' ? 'selected' : '' }}>Stok Habis (0)</option>
-                        <option value="safe" {{ request('status') == 'safe' ? 'selected' : '' }}>Stok Aman</option>
-                    </select>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold shrink-0 transition-all border border-zinc-700/60">
-                        Saring
-                    </button>
-                    @if(request()->hasAny(['search', 'category', 'status', 'location']))
-                        <a href="{{ route('items.index') }}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 text-xs shrink-0 flex items-center justify-center transition-all border border-zinc-700/60" title="Atur ulang filter">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </a>
-                    @endif
-                </div>
+            <div class="lg:col-span-1">
+                <button type="submit"
+                    class="w-full py-2 px-3 rounded-xl text-xs font-bold cursor-pointer transition-all"
+                    style="background:#3e231c; color:#ffffff; border:1px solid #2a1712;">
+                    Terapkan
+                </button>
             </div>
         </form>
     </div>
 
-    <!-- Items Grid / Table -->
-    <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl overflow-hidden">
+    {{-- Count & View Mode Switcher (Kartu | Daftar) --}}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-xs">
+            <span class="font-extrabold" style="color:#3e231c;">
+                {{ $items->total() }} bahan
+            </span>
+            @if($hasActiveFilter)
+                <a href="{{ route('items.index') }}" class="font-semibold underline" style="color:#633b30;">
+                    Atur ulang
+                </a>
+            @endif
+        </div>
+
+        <div class="inline-flex items-center p-1"
+            style="background:#fdfbf9; border:1px solid #c4ac91; border-radius:12px;">
+            <button type="button" id="btnViewCard" onclick="setCatalogView('card')"
+                class="px-3 py-1.5 text-xs font-bold transition-all cursor-pointer"
+                style="border-radius:8px; background:#3e231c; color:#ffffff; border:none;">
+                Kartu
+            </button>
+            <button type="button" id="btnViewList" onclick="setCatalogView('list')"
+                class="px-3 py-1.5 text-xs font-bold transition-all cursor-pointer"
+                style="border-radius:8px; background:transparent; color:#633b30; border:none;">
+                Daftar
+            </button>
+        </div>
+    </div>
+
+    {{-- MODE 1: TAMPILAN KARTU (DEFAULT) --}}
+    <div id="catalogCardView">
+        @if($items->isEmpty())
+            <div class="py-12 px-4 text-center"
+                style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; color:#633b30;">
+                <p class="text-sm font-bold" style="color:#3e231c;">Tidak ada bahan baku yang ditemukan</p>
+                <p class="text-xs mt-1" style="color:#7d5245;">Ubah kata kunci pencarian atau atur ulang filter lokasi dan kategori.</p>
+            </div>
+        @else
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                @foreach($items as $item)
+                    @php
+                        $isOut = $item->current_stock <= 0;
+                        $isLow = $item->current_stock <= $item->minimum_stock && !$isOut;
+                        $fmtCurrentStock = (float)$item->current_stock == (int)$item->current_stock
+                            ? number_format($item->current_stock, 0, ',', '.')
+                            : rtrim(rtrim(number_format($item->current_stock, 2, ',', '.'), '0'), ',');
+                        $fmtMinStock = (float)$item->minimum_stock == (int)$item->minimum_stock
+                            ? number_format($item->minimum_stock, 0, ',', '.')
+                            : rtrim(rtrim(number_format($item->minimum_stock, 2, ',', '.'), '0'), ',');
+
+                        $itemLocation = $selectedLocation !== 'all' ? $selectedLocation : ($item->location ?? 'Gudang Utama (Pusat)');
+
+                        if ($isOut) {
+                            $progressPct = 0;
+                            $barColor = '#e11d48';
+                            $qtyColor = '#be123c';
+                            $statusLabel = 'Habis';
+                            $statusStyle = 'background:#fff1f2; color:#be123c; border:1px solid #fecdd3;';
+                            $dotColor = '#e11d48';
+                        } elseif ($isLow) {
+                            $ratio = $item->minimum_stock > 0 ? ($item->current_stock / ($item->minimum_stock * 2)) * 100 : 35;
+                            $progressPct = min(100, max(15, round($ratio)));
+                            $barColor = '#b45309';
+                            $qtyColor = '#b45309';
+                            $statusLabel = 'Menipis';
+                            $statusStyle = 'background:#fef3c7; color:#92400e; border:1px solid #fde68a;';
+                            $dotColor = '#d97706';
+                        } else {
+                            $ratio = $item->minimum_stock > 0 ? ($item->current_stock / ($item->minimum_stock * 2)) * 100 : 100;
+                            $progressPct = min(100, max(45, round($ratio)));
+                            $barColor = '#3e231c';
+                            $qtyColor = '#3e231c';
+                            $statusLabel = 'Aman';
+                            $statusStyle = 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;';
+                            $dotColor = '#10b981';
+                        }
+                    @endphp
+
+                    <div class="flex flex-col justify-between p-4 transition-all hover:shadow-md"
+                        style="background:#ffffff; border:1.5px solid #d9c4ab; border-radius:16px; box-shadow:0 3px 12px rgba(62,35,28,0.05);">
+                        <div>
+                            {{-- Top Row: Category Icon + Name + Status --}}
+                            <div class="flex items-start justify-between gap-2.5">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                    <div class="w-9 h-9 flex items-center justify-center shrink-0"
+                                        style="background:#f5ebe0; border:1px solid #d9c4ab; border-radius:10px; color:#3e231c;">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-[11px] font-semibold truncate" style="color:#7d5245;">
+                                            {{ $item->category->name }}
+                                        </div>
+                                        <h3 class="text-sm font-extrabold leading-snug line-clamp-2" style="color:#3e231c;" title="{{ $item->name }}">
+                                            {{ $item->name }}
+                                        </h3>
+                                    </div>
+                                </div>
+
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
+                                    style="{{ $statusStyle }} border-radius:9999px;">
+                                    <span style="width:6px; height:6px; border-radius:9999px; background:{{ $dotColor }}; display:inline-block;"></span>
+                                    {{ $statusLabel }}
+                                </span>
+                            </div>
+
+                            {{-- Stock Value & Progress Bar --}}
+                            <div class="mt-4">
+                                <div class="flex items-baseline justify-between gap-2">
+                                    <div class="text-xl font-black tracking-tight" style="color:{{ $qtyColor }};">
+                                        {{ $fmtCurrentStock }} <span class="text-sm font-bold">{{ $item->unit }}</span>
+                                    </div>
+                                    <div class="text-[11px] font-medium whitespace-nowrap" style="color:#7d5245;">
+                                        Min. {{ $fmtMinStock }} {{ $item->unit }}
+                                    </div>
+                                </div>
+
+                                <div class="mt-2 w-full overflow-hidden" style="height:6px; background:#efe4d6; border-radius:9999px;">
+                                    <div style="width:{{ $progressPct }}%; height:100%; background:{{ $barColor }}; border-radius:9999px;"></div>
+                                </div>
+                            </div>
+
+                            {{-- Location & Cost Price --}}
+                            <div class="mt-3.5 grid grid-cols-2 gap-2 text-[11px]">
+                                <div class="min-w-0">
+                                    <div style="color:#7d5245;">Lokasi</div>
+                                    <div class="font-semibold truncate mt-0.5" style="color:#3e231c;" title="{{ $itemLocation }}">
+                                        {{ $itemLocation }}
+                                    </div>
+                                </div>
+                                <div class="text-right min-w-0">
+                                    <div style="color:#7d5245;">Harga beli / {{ $item->unit }}</div>
+                                    <div class="font-bold mt-0.5 whitespace-nowrap" style="color:#3e231c;">
+                                        Rp {{ number_format($item->cost_price, 0, ',', '.') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Card Footer Actions --}}
+                        <div class="mt-4 pt-3 flex items-center justify-between gap-2 text-xs"
+                            style="border-top:1px solid #efe4d6;">
+                            <a href="{{ route('items.show', $item) }}"
+                                class="inline-flex items-center gap-1 font-bold whitespace-nowrap hover:underline"
+                                style="color:#3e231c; text-decoration:none;">
+                                Detail &rarr;
+                            </a>
+
+                            @if($isAdminGudang)
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <a href="{{ route('items.edit', $item) }}"
+                                        class="font-semibold hover:underline whitespace-nowrap"
+                                        style="color:#633b30; text-decoration:none;">
+                                        Edit
+                                    </a>
+                                    <form action="{{ route('items.destroy', $item) }}" method="POST"
+                                        onsubmit="return confirm('Hapus bahan baku {{ addslashes($item->name) }} dari sistem?');" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                            class="font-semibold cursor-pointer hover:underline whitespace-nowrap"
+                                            style="color:#be123c; background:none; border:none; padding:0;">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if($items->hasPages())
+            <div class="mt-4 p-4" style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px;">
+                {{ $items->links() }}
+            </div>
+        @endif
+    </div>
+
+    {{-- MODE 2: TAMPILAN DAFTAR (TABEL - TIDAK TERPOTONG) --}}
+    <div id="catalogListView" class="hidden" style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; overflow:hidden; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs" style="min-width:800px;">
+            <table id="itemsCatalogTable" class="w-full text-left text-xs" style="min-width:860px;">
                 <thead>
-                    <tr class="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase tracking-wider text-[10px]">
-                        <th class="py-3.5 px-4" style="width:22%;">Bahan Baku</th>
-                        <th class="py-3.5 px-4" style="width:14%;">Kategori</th>
-                        <th class="py-3.5 px-4" style="width:14%;">Lokasi Penyimpanan</th>
-                        <th class="py-3.5 px-4 text-center" style="width:12%;">Stok Saat Ini</th>
-                        <th class="py-3.5 px-4 text-center" style="width:11%;">Batas Min</th>
-                        <th class="py-3.5 px-4 text-center" style="width:9%;">Status</th>
-                        <th class="py-3.5 px-4 text-right" style="width:10%;">Harga Beli</th>
-                        <th class="py-3.5 px-4 text-right" style="width:8%;">Aksi</th>
+                    <tr class="border-b font-semibold uppercase tracking-wider text-[10px]">
+                        <th class="py-3.5 px-4">Bahan Baku</th>
+                        <th class="py-3.5 px-4">Kategori</th>
+                        <th class="py-3.5 px-4">Lokasi Penyimpanan</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Stok Saat Ini</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Batas Min</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">Status</th>
+                        <th class="py-3.5 px-4 text-right whitespace-nowrap">Harga Beli</th>
+                        <th class="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-800/60">
+                <tbody class="divide-y">
                     @forelse($items as $item)
                         @php
                             $isOut = $item->current_stock <= 0;
                             $isLow = $item->current_stock <= $item->minimum_stock && !$isOut;
-                            // Format desimal konsisten (mendukung 0,5 dan 2,25 tanpa paksa digit trailing zero)
-                            $fmtCurrentStock = (float)$item->current_stock == (int)$item->current_stock 
-                                ? number_format($item->current_stock, 0, ',', '.') 
+                            $fmtCurrentStock = (float)$item->current_stock == (int)$item->current_stock
+                                ? number_format($item->current_stock, 0, ',', '.')
                                 : rtrim(rtrim(number_format($item->current_stock, 2, ',', '.'), '0'), ',');
-                            $fmtMinStock = (float)$item->minimum_stock == (int)$item->minimum_stock 
-                                ? number_format($item->minimum_stock, 0, ',', '.') 
+                            $fmtMinStock = (float)$item->minimum_stock == (int)$item->minimum_stock
+                                ? number_format($item->minimum_stock, 0, ',', '.')
                                 : rtrim(rtrim(number_format($item->minimum_stock, 2, ',', '.'), '0'), ',');
 
-                            // Penentuan lokasi item untuk tampilan per lokasi
                             $itemLocation = $selectedLocation !== 'all' ? $selectedLocation : ($item->location ?? 'Gudang Utama (Pusat)');
                             $isMainWarehouse = str_contains($itemLocation, 'Utama');
                         @endphp
-                        <tr class="hover:bg-zinc-850/50 transition-colors">
-                            <!-- Name -->
-                            <td class="py-4 px-4" style="max-width:0;">
-                                <div class="font-bold text-white text-sm overflow-hidden text-ellipsis whitespace-nowrap" title="{{ $item->name }}">{{ $item->name }}</div>
-                                <div class="text-[11px] text-zinc-400 font-mono flex items-center gap-2 mt-0.5">
-                                    <span>Satuan: <strong class="text-zinc-300 font-sans">{{ $item->unit }}</strong></span>
+                        <tr class="transition-colors">
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-sm" style="color:#3e231c;">{{ $item->name }}</div>
+                                <div class="text-[11px] font-mono mt-0.5" style="color:#7d5245;">
+                                    Satuan: <strong class="font-sans" style="color:#3e231c;">{{ $item->unit }}</strong>
                                 </div>
                             </td>
 
-                            <!-- Category -->
-                            <td class="py-4 px-4" style="max-width:0;">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60 overflow-hidden text-ellipsis whitespace-nowrap max-w-full">
+                            <td class="py-3.5 px-4">
+                                <span class="inline-flex items-center px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+                                    style="background:#f5ebe0; color:#3e231c; border:1px solid #d9c4ab; border-radius:8px;">
                                     {{ $item->category->name }}
                                 </span>
                             </td>
 
-                            <!-- Lokasi Penyimpanan -->
-                            <td class="py-4 px-4" style="max-width:0;">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold {{ $isMainWarehouse ? 'bg-amber-500/10 text-amber-400 border border-amber-500/25' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25' }} overflow-hidden text-ellipsis whitespace-nowrap max-w-full">
+                            <td class="py-3.5 px-4">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+                                    style="{{ $isMainWarehouse ? 'background:#fef3c7; color:#7c4a15; border:1px solid #fde68a;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;' }} border-radius:8px;">
                                     <span>{{ $isMainWarehouse ? '🏢' : '☕' }}</span>
                                     <span>{{ $itemLocation }}</span>
                                 </span>
                             </td>
 
-                            <!-- Current Stock (Mendukung Desimal) -->
-                            <td class="py-4 px-4 text-center">
-                                <div class="font-mono font-bold text-sm text-zinc-200">
-                                    {{ $fmtCurrentStock }}
-                                </div>
-                                <div class="text-[10px] text-zinc-500">{{ $item->unit }}</div>
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <div class="font-mono font-bold text-sm" style="color:#3e231c;">{{ $fmtCurrentStock }}</div>
+                                <div class="text-[10px]" style="color:#7d5245;">{{ $item->unit }}</div>
                             </td>
 
-                            <!-- Min Stock (Mendukung Desimal) -->
-                            <td class="py-4 px-4 text-center font-mono text-zinc-400">
+                            <td class="py-3.5 px-4 text-center font-mono whitespace-nowrap" style="color:#633b30;">
                                 {{ $fmtMinStock }} {{ $item->unit }}
                             </td>
 
-                            <!-- Status Badge -->
-                            <td class="py-4 px-4 text-center">
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 @if($isOut)
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700/60">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold"
+                                        style="background:#fff1f2; color:#be123c; border:1px solid #fecdd3; border-radius:9999px;">
+                                        <span style="width:6px; height:6px; border-radius:9999px; background:#e11d48; display:inline-block;"></span>
                                         Habis
                                     </span>
                                 @elseif($isLow)
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700/60">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold"
+                                        style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; border-radius:9999px;">
+                                        <span style="width:6px; height:6px; border-radius:9999px; background:#d97706; display:inline-block;"></span>
                                         Menipis
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700/60">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold"
+                                        style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; border-radius:9999px;">
+                                        <span style="width:6px; height:6px; border-radius:9999px; background:#10b981; display:inline-block;"></span>
                                         Aman
                                     </span>
                                 @endif
                             </td>
 
-                            <!-- Cost Price -->
-                            <td class="py-4 px-4 text-right font-medium text-zinc-300">
+                            <td class="py-3.5 px-4 text-right font-semibold whitespace-nowrap" style="color:#3e231c;">
                                 Rp {{ number_format($item->cost_price, 0, ',', '.') }}
-                                <div class="text-[10px] text-zinc-500">per {{ $item->unit }}</div>
+                                <div class="text-[10px] font-normal" style="color:#7d5245;">per {{ $item->unit }}</div>
                             </td>
 
-                            <!-- Actions -->
-                            <td class="py-4 px-4 text-right">
-                                <div class="flex items-center justify-end gap-1.5">
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
                                     <a href="{{ route('items.show', $item) }}"
-                                        class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all"
+                                        style="background:#f5ebe0; color:#3e231c; border:1px solid #c4ac91; text-decoration:none;"
                                         title="Lihat Kartu Stok">
                                         Kartu Stok
                                     </a>
 
-                                    @if(auth()->user()->isAdmin())
+                                    @if($isAdminGudang)
                                         <a href="{{ route('items.edit', $item) }}"
-                                            class="p-1.5 rounded-lg bg-zinc-850 hover:bg-zinc-800 text-amber-400 hover:text-amber-300 transition-all"
+                                            class="inline-flex items-center justify-center p-1.5 rounded-lg transition-all"
+                                            style="background:#fdfbf9; color:#633b30; border:1px solid #d9c4ab;"
                                             title="Edit Bahan">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                                             </svg>
                                         </a>
 
-                                        <form action="{{ route('items.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus bahan baku {{ $item->name }} dari sistem?');" class="inline">
+                                        <form action="{{ route('items.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus bahan baku {{ addslashes($item->name) }} dari sistem?');" class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="p-1.5 rounded-lg bg-zinc-850 hover:bg-rose-500/10 text-zinc-500 hover:text-rose-400 transition-all" title="Hapus Bahan">
+                                            <button type="submit" class="inline-flex items-center justify-center p-1.5 rounded-lg cursor-pointer transition-all"
+                                                style="background:#fff1f2; color:#be123c; border:1px solid #fecdd3;" title="Hapus Bahan">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                                 </svg>
@@ -301,7 +508,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-zinc-500">
+                            <td colspan="8" class="py-12 text-center" style="color:#7d5245;">
                                 Tidak ada bahan baku yang sesuai dengan kriteria pencarian.
                             </td>
                         </tr>
@@ -311,7 +518,7 @@
         </div>
 
         @if($items->hasPages())
-            <div class="p-4 border-t border-zinc-800">
+            <div class="p-4 border-t" style="border-color:#d9c4ab;">
                 {{ $items->links() }}
             </div>
         @endif
@@ -768,9 +975,35 @@
         }
     }
 
+    // Toggle Tampilan Kartu vs Daftar (Disimpan di localStorage)
+    function setCatalogView(mode) {
+        const cardView = document.getElementById('catalogCardView');
+        const listView = document.getElementById('catalogListView');
+        const btnCard = document.getElementById('btnViewCard');
+        const btnList = document.getElementById('btnViewList');
+        if (!cardView || !listView || !btnCard || !btnList) return;
+
+        const isList = mode === 'list';
+        cardView.classList.toggle('hidden', isList);
+        listView.classList.toggle('hidden', !isList);
+
+        btnCard.style.background = isList ? 'transparent' : '#3e231c';
+        btnCard.style.color = isList ? '#633b30' : '#ffffff';
+        btnList.style.background = isList ? '#3e231c' : 'transparent';
+        btnList.style.color = isList ? '#ffffff' : '#633b30';
+
+        try { localStorage.setItem('halfkopi_items_view', isList ? 'list' : 'card'); } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        let savedMode = 'card';
+        try { savedMode = localStorage.getItem('halfkopi_items_view') || 'card'; } catch (e) {}
+        setCatalogView(savedMode);
+    });
+
     // Ekspor Seluruh Tabel Saat Ini ke Excel
     function exportCurrentTableToExcel() {
-        const table = document.querySelector('table');
+        const table = document.getElementById('itemsCatalogTable') || document.querySelector('table');
         if (!table) return;
 
         if (window.XLSX) {
