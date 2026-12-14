@@ -398,15 +398,20 @@
         .layout main table {
             background-color: #ffffff !important;
         }
+        .layout main div:has(> .overflow-x-auto > table),
+        .layout main div:has(> table) {
+            border-color: #c4ac91 !important;
+            box-shadow: 0 10px 28px -4px rgba(62, 35, 28, 0.15), 0 4px 10px -2px rgba(62, 35, 28, 0.08) !important;
+        }
         .layout main table thead,
         .layout main table thead tr {
-            background-color: #d9c4ab !important;
+            background-color: #4e2e25 !important;
         }
         .layout main table thead th,
         .layout main table th {
-            background-color: #d9c4ab !important;
-            color: #3e231c !important;
-            border-bottom: 2px solid #c4ac91 !important;
+            background-color: #4e2e25 !important;
+            color: #f5ebe0 !important;
+            border-bottom: 2px solid #3e231c !important;
             font-weight: 700 !important;
         }
         .layout main table tbody tr {
@@ -651,13 +656,13 @@
 
             <a href="{{ route('items.index') }}" onclick="if(window.innerWidth<1024)closeSidebar()"
                class="nav-link {{ request()->routeIs('items.*') ? 'active' : '' }}"
-               style="justify-content:space-between;">
-                <span style="display:flex;align-items:center;gap:0.6rem;">
+               style="justify-content:space-between;gap:6px;">
+                <span style="display:flex;align-items:center;gap:0.55rem;min-width:0;white-space:nowrap;">
                     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                    {{ $isAdminGudang ? 'Katalog Bahan Baku' : 'Stok Bahan Outlet' }}
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $isAdminGudang ? 'Katalog Bahan Baku' : 'Stok Bahan Outlet' }}</span>
                 </span>
                 @if(($globalLowStockCount ?? 0) > 0)
-                    <span style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:9999px;background:rgba(244,63,94,0.15);color:#fb7185;border:1px solid rgba(244,63,94,0.3);">{{ $globalLowStockCount }} Restock</span>
+                    <span style="font-size:9px;font-weight:700;padding:1px 6px;border-radius:9999px;background:rgba(244,63,94,0.18);color:#fda4af;border:1px solid rgba(244,63,94,0.35);white-space:nowrap;flex-shrink:0;">{{ $globalLowStockCount }} Restock</span>
                 @endif
             </a>
 
@@ -774,14 +779,7 @@
                 </svg>
             </button>
 
-            <div style="flex:1;min-width:0;">
-                <div style="font-size:13px;font-weight:700;color:#3e231c;overflow-wrap:anywhere;">
-                    @yield('page-title', 'Dashboard')
-                </div>
-                <div style="font-size:10px;color:#633b30;overflow-wrap:anywhere;" class="hidden-xs">
-                    @yield('page-subtitle', 'Sistem Manajemen Gudang')
-                </div>
-            </div>
+            <div style="flex:1;"></div>
 
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
                 <div style="display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:9px;background:#3e231c;color:#d9c4ab;font-size:11.5px;font-weight:700;border:1px solid #d9c4ab;letter-spacing:0.01em;" class="shadow-sm">

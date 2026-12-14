@@ -71,11 +71,11 @@
             <table class="w-full text-left text-xs" style="min-width:600px;">
                 <thead>
                     <tr class="bg-zinc-900 border-b border-zinc-800 text-zinc-400 font-semibold uppercase tracking-wider text-[10px]">
-                        <th class="py-3 px-4" style="width:25%;">Nama Vendor</th>
-                        <th class="py-3 px-4" style="width:20%;">Kontak Person</th>
-                        <th class="py-3 px-4" style="width:30%;">Alamat</th>
-                        <th class="py-3 px-4 text-center" style="width:12%;">Riwayat PO</th>
-                        <th class="py-3 px-4 text-right" style="width:13%;">Aksi</th>
+                        <th class="py-3 px-4 whitespace-nowrap" style="width:25%;">Nama Vendor</th>
+                        <th class="py-3 px-4 whitespace-nowrap" style="width:20%;">Kontak Person</th>
+                        <th class="py-3 px-4 whitespace-nowrap" style="width:30%;">Alamat</th>
+                        <th class="py-3 px-4 text-center whitespace-nowrap" style="width:12%;">Riwayat PO</th>
+                        <th class="py-3 px-4 text-right whitespace-nowrap" style="width:13%;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-800/60">

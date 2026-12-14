@@ -339,7 +339,7 @@
     </div>
 
     {{-- MODE 2: TAMPILAN DAFTAR (TABEL - TIDAK TERPOTONG) --}}
-    <div id="catalogListView" class="hidden" style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; overflow:hidden; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
+    <div id="catalogListView" class="hidden" style="background:#ffffff; border:1.5px solid #c4ac91; border-radius:16px; overflow:hidden; box-shadow:0 10px 28px -4px rgba(62,35,28,0.16), 0 4px 10px -2px rgba(62,35,28,0.08);">
         <div class="overflow-x-auto">
             <table id="itemsCatalogTable" class="w-full text-left text-xs" style="min-width:860px;">
                 <thead>
