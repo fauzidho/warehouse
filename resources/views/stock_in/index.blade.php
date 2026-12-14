@@ -66,7 +66,7 @@
                         <th class="py-3.5 px-4 text-center">Jumlah Item</th>
                         <th class="py-3.5 px-4 text-right">Total Biaya</th>
                         <th class="py-3.5 px-4">Diterima Oleh</th>
-                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                        <th class="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-800/60">
@@ -106,9 +106,9 @@
                                 <div class="text-[10px] text-zinc-500">{{ $tx->user->role ?? '' }}</div>
                             </td>
 
-                            <td class="py-4 px-4 text-right">
+                            <td class="py-4 px-4 text-right whitespace-nowrap">
                                 <a href="{{ route('stock-in.show', $tx) }}"
-                                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold transition-all border border-zinc-700/60">
+                                    class="inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold transition-all border border-zinc-700/60">
                                     Rincian Bukti
                                 </a>
                             </td>

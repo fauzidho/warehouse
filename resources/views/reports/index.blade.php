@@ -18,7 +18,8 @@
     {{-- ===== HEADER ===== --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 {{ $isRepAdminGudang ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' }}">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold mb-1.5 shadow-sm"
+                style="{{ $isRepAdminGudang ? 'background:#fdf6ec; color:#5e362c; border:1px solid #c4ac91;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;' }}">
                 <span>{{ $isRepAdminGudang ? '🏢' : '☕' }}</span>
                 <span>
                     @if($isRepAdminGudang)

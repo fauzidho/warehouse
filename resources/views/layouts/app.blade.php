@@ -326,7 +326,7 @@
             .dashboard-panel,
             .dashboard-recent,
             .dashboard-guide
-        ):not(.dashboard-welcome):not(.dashboard-welcome *):not(button):not(button *):not(a[class*="from-"]):not(a[class*="from-"] *):not(button[class*="from-"]):not(button[class*="from-"] *):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]) {
+        ):not(.dashboard-welcome):not(.dashboard-welcome *):not(.hero-brown):not(.hero-brown *):not(button):not(button *):not(a[class*="from-"]):not(a[class*="from-"] *):not(button[class*="from-"]):not(button[class*="from-"] *):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]) {
             background: #ffffff !important;
             background-color: #ffffff !important;
             border-color: #d9c4ab !important;
@@ -337,7 +337,7 @@
             [class*="border-zinc-800"],
             [class*="border-zinc-700"],
             [class*="border-zinc-600"]
-        ):not(.dashboard-welcome):not(.dashboard-welcome *) {
+        ):not(.dashboard-welcome):not(.dashboard-welcome *):not(.hero-brown):not(.hero-brown *) {
             border-color: #d9c4ab !important;
         }
 
@@ -347,21 +347,35 @@
             [class~="text-white"],
             td[class~="text-white"],
             th[class~="text-white"]
-        ):not(.dashboard-welcome):not(.dashboard-welcome *):not(.btn *):not(button *):not(a[class*="from-"] *):not(button[class*="from-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not([class*="bg-amber-"] *) {
+        ):not(.dashboard-welcome):not(.dashboard-welcome *):not(.hero-brown):not(.hero-brown *):not(.btn *):not(button *):not(a[class*="from-"] *):not(button[class*="from-"] *):not([class*="bg-emerald-"] *):not([class*="bg-rose-"] *):not([class*="bg-amber-"] *) {
             color: #3e231c !important;
         }
 
-        .layout main :is([class~="text-zinc-100"], [class~="text-zinc-200"]):not(.dashboard-welcome *) {
+        .layout main :is([class~="text-zinc-100"], [class~="text-zinc-200"]):not(.dashboard-welcome *):not(.hero-brown *) {
             color: #3e231c !important;
         }
-        .layout main :is([class~="text-zinc-300"], [class~="text-zinc-400"]):not(.dashboard-welcome *) {
+        .layout main :is([class~="text-zinc-300"], [class~="text-zinc-400"]):not(.dashboard-welcome *):not(.hero-brown *) {
             color: #633b30 !important;
         }
-        .layout main :is([class~="text-zinc-500"]):not(.dashboard-welcome *) {
+        .layout main :is([class~="text-zinc-500"]):not(.dashboard-welcome *):not(.hero-brown *) {
             color: #7d5245 !important;
         }
-        .layout main :is([class~="text-zinc-600"]):not(.dashboard-welcome *) {
+        .layout main :is([class~="text-zinc-600"]):not(.dashboard-welcome *):not(.hero-brown *) {
             color: #9b7062 !important;
+        }
+
+        /* Kontras tinggi teks aksen (amber/emerald/sky/rose) di latar beige & putih */
+        .layout main :is([class~="text-amber-400"], [class~="text-amber-300"]):not(.dashboard-welcome *):not(.hero-brown *) {
+            color: #7c4a15 !important;
+        }
+        .layout main :is([class~="text-emerald-400"], [class~="text-emerald-300"]):not(.dashboard-welcome *):not(.hero-brown *) {
+            color: #047857 !important;
+        }
+        .layout main :is([class~="text-sky-400"], [class~="text-sky-300"]):not(.dashboard-welcome *):not(.hero-brown *) {
+            color: #0369a1 !important;
+        }
+        .layout main :is([class~="text-rose-400"], [class~="text-rose-300"]):not(.dashboard-welcome *):not(.hero-brown *) {
+            color: #be123c !important;
         }
 
         /* Form Input & Select */
@@ -464,6 +478,11 @@
         td, th {
             overflow-wrap: break-word;
             word-break: break-word;
+        }
+        td:last-child, th:last-child,
+        td .whitespace-nowrap, th .whitespace-nowrap {
+            word-break: normal;
+            overflow-wrap: normal;
         }
 
         /* ─── NATIVE DATE INPUT & CALENDAR ICON ─── */
