@@ -608,26 +608,33 @@
 
         {{-- User Card --}}
         <div class="sidebar-user">
-            <div style="display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0.65rem;border-radius:9px;background:rgba(0,0,0,0.25);border:1px solid rgba(217,196,171,0.25);">
-                <div style="width:30px;height:30px;border-radius:7px;background:#d9c4ab;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#3e231c;flex-shrink:0;">
-                    {{ strtoupper(substr($currentUser->name, 0, 1)) }}
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-size:11px;font-weight:600;color:#ffffff;overflow-wrap:anywhere;">{{ $currentUser->name }}</div>
-                    <div style="font-size:10px;color:#d9c4ab;display:flex;align-items:center;gap:3px;margin-top:1px;">
-                        <span style="width:5px;height:5px;border-radius:50%;background:{{ $isAdminGudang ? '#fbbf24' : '#34d399' }};display:inline-block;flex-shrink:0;"></span>
-                        {{ $roleTitle }}
+            <div style="padding:0.65rem 0.75rem;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(217,196,171,0.22);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);">
+                <div style="display:flex;align-items:center;gap:0.65rem;">
+                    <div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#f5ebe0,#d9c4ab);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#3e231c;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+                        {{ strtoupper(substr($currentUser->name, 0, 1)) }}
                     </div>
-                    <div style="font-size:9px;color:rgba(217,196,171,0.85);margin-top:2px;display:flex;align-items:center;gap:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                        <span>📍</span>
-                        <span>{{ $userLocation }}</span>
+                    <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                            <div style="font-size:12px;font-weight:700;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $currentUser->name }}</div>
+                            @if($isAdminGudang)
+                                <span style="font-size:8.5px;padding:2px 6px;border-radius:9999px;background:rgba(245,158,11,0.16);color:#fcd34d;border:1px solid rgba(245,158,11,0.38);font-weight:800;letter-spacing:0.04em;flex-shrink:0;">GUDANG</span>
+                            @else
+                                <span style="font-size:8.5px;padding:2px 6px;border-radius:9999px;background:rgba(52,211,153,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.38);font-weight:800;letter-spacing:0.04em;flex-shrink:0;">OUTLET</span>
+                            @endif
+                        </div>
+                        <div style="font-size:10.5px;color:#d9c4ab;display:flex;align-items:center;gap:5px;margin-top:2px;">
+                            <span style="width:6px;height:6px;border-radius:50%;background:{{ $isAdminGudang ? '#fbbf24' : '#34d399' }};display:inline-block;flex-shrink:0;"></span>
+                            <span>{{ $roleTitle }}</span>
+                        </div>
                     </div>
                 </div>
-                @if($isAdminGudang)
-                    <span style="font-size:8px;padding:2px 4px;border-radius:4px;background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);font-weight:700;flex-shrink:0;">GUDANG</span>
-                @else
-                    <span style="font-size:8px;padding:2px 4px;border-radius:4px;background:rgba(52,211,153,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.4);font-weight:700;flex-shrink:0;">OUTLET</span>
-                @endif
+                <div style="margin-top:0.5rem;padding-top:0.45rem;border-top:1px solid rgba(217,196,171,0.14);display:flex;align-items:center;gap:5px;font-size:10px;color:#f5ebe0;overflow:hidden;">
+                    <svg width="11" height="11" fill="none" stroke="#d9c4ab" stroke-width="2.2" viewBox="0 0 24 24" style="flex-shrink:0;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $userLocation }}</span>
+                </div>
             </div>
         </div>
 

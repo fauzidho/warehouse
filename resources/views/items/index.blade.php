@@ -101,51 +101,6 @@
         </div>
     </div>
 
-    {{-- Quick Location Pills / Locked Outlet Info --}}
-    <div style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; padding:1rem 1.25rem; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-            <div class="flex items-center gap-2">
-                <span style="width:8px; height:8px; border-radius:9999px; background:#3e231c; display:inline-block;"></span>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:#3e231c;">
-                    Filter Cepat Lokasi Gudang &amp; 5 Outlet
-                </span>
-            </div>
-            @if(!$isAdminGudang)
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold"
-                    style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; border-radius:8px;">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                    Terkunci ke {{ $userAssignedLoc }}
-                </span>
-            @else
-                <span class="text-[11px] font-medium" style="color:#7d5245;">1 Gudang Utama + 5 Outlet</span>
-            @endif
-        </div>
-
-        @if($isAdminGudang)
-            <div class="flex flex-wrap items-center gap-2">
-                @foreach($availableLocations as $locKey => $locLabel)
-                    @php $isActive = $selectedLocation === $locKey || ($locKey === 'all' && empty(request('location'))); @endphp
-                    <a href="{{ route('items.index', array_merge(request()->query(), ['location' => $locKey])) }}"
-                        class="px-3 py-1.5 text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap"
-                        style="{{ $isActive
-                            ? 'background:#3e231c; color:#ffffff; border:1px solid #3e231c; border-radius:10px; text-decoration:none; box-shadow:0 3px 10px rgba(62,35,28,0.2);'
-                            : 'background:#fdfbf9; color:#3e231c; border:1px solid #d9c4ab; border-radius:10px; text-decoration:none;' }}">
-                        <span>{{ $locKey === 'all' ? '🌐' : (str_contains($locKey, 'Utama') ? '🏢' : '☕') }}</span>
-                        <span>{{ $locLabel }}</span>
-                    </a>
-                @endforeach
-            </div>
-        @else
-            <div class="p-3 flex items-center justify-between text-xs"
-                style="background:#fdfbf9; border:1px solid #d9c4ab; border-radius:10px; color:#3e231c;">
-                <div class="flex items-center gap-2">
-                    <span>📍</span>
-                    <span>Anda bertugas di <strong>{{ $userAssignedLoc }}</strong>. Stok di bawah disaring khusus untuk outlet Anda.</span>
-                </div>
-            </div>
-        @endif
-    </div>
-
     {{-- Search & Filter Bar --}}
     <div style="background:#ffffff; border:1px solid #d9c4ab; border-radius:16px; padding:1rem 1.25rem; box-shadow:0 4px 18px rgba(62,35,28,0.05);">
         <form method="GET" action="{{ route('items.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
