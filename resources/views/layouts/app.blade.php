@@ -272,7 +272,12 @@
             border-radius: 0 4px 4px 0;
         }
         .nav-link svg { flex-shrink: 0; }
-        .nav-link .sub { margin-left: auto; font-size: 10px; color: #3e231c; opacity: 0.85; }
+        .nav-link .sub { margin-left: auto; font-size: 10px; color: #d9c4ab; opacity: 0.85; white-space: nowrap; }
+        .nav-link.active .sub,
+        .nav-link.active-green .sub,
+        .nav-link.active-amber .sub,
+        .nav-link.active-cyan .sub,
+        .nav-link.active-violet .sub { color: #3e231c; opacity: 0.9; }
 
         /* ─── MAIN AREA (WARNA BEIGE #D9C4AB) ─── */
         .main-area {
@@ -398,10 +403,17 @@
         .layout main table {
             background-color: #ffffff !important;
         }
+        .layout main div[class*="rounded-2xl"]:has(table),
+        .layout main div[class*="rounded-xl"]:has(table),
         .layout main div:has(> .overflow-x-auto > table),
         .layout main div:has(> table) {
-            border-color: #c4ac91 !important;
-            box-shadow: 0 10px 28px -4px rgba(62, 35, 28, 0.15), 0 4px 10px -2px rgba(62, 35, 28, 0.08) !important;
+            border: 1.5px solid #b59777 !important;
+            box-shadow: 0 14px 34px -6px rgba(62, 35, 28, 0.24), 0 6px 14px -4px rgba(62, 35, 28, 0.14) !important;
+        }
+        .layout main div[class*="rounded-2xl"]:has(table) > div:first-child:not(.overflow-x-auto):not([class*="overflow-"]),
+        .layout main div:has(> .overflow-x-auto > table) > div:first-child:not(.overflow-x-auto) {
+            background-color: #f5ebe0 !important;
+            border-bottom: 1.5px solid #d9c4ab !important;
         }
         .layout main table thead,
         .layout main table thead tr {
@@ -413,6 +425,9 @@
             color: #f5ebe0 !important;
             border-bottom: 2px solid #3e231c !important;
             font-weight: 700 !important;
+            text-align: center !important;
+            vertical-align: middle !important;
+            white-space: nowrap;
         }
         .layout main table tbody tr {
             background-color: #ffffff !important;
