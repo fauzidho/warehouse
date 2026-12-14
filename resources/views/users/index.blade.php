@@ -7,6 +7,23 @@
 @section('content')
     <div class="space-y-6">
 
+        {{-- Validation Error Alert --}}
+        @if($errors->any())
+            <div class="p-4 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 space-y-1">
+                <div class="font-bold text-rose-300 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Gagal menyimpan data pengguna:
+                </div>
+                <ul class="list-disc list-inside space-y-0.5 pl-1">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- Info Banner --}}
         <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/20 flex items-start gap-3">
             <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
@@ -51,27 +68,24 @@
                         <label for="name" class="block text-xs font-semibold text-zinc-300 mb-1.5">
                             Nama Lengkap <span class="text-rose-400">*</span>
                         </label>
-                        <input type="text" name="name" id="name" placeholder="Cth: Budi Santoso" value="{{ old('name') }}"
+                        <input type="text" name="name" id="name" placeholder="Cth: Admin Outlet Cibeber" value="{{ old('name') }}"
                             required
                             class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all">
                         @error('name')
                         <p class="text-rose-400 text-[11px] mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                <div>
-                    <label for="location_id" class="block text-xs font-semibold text-zinc-300 mb-1.5">
-                        Lokasi Penugasan <span class="text-rose-400">*</span>
-                    </label>
-                    <select name="location_id" id="location_id" required
-                        class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 transition-all">
-                        @foreach($locations as $loc)
-                            <option value="{{ $loc->id }}" data-is-main="{{ $loc->is_main ? '1' : '0' }}" {{ old('location_id') == $loc->id ? 'selected' : '' }}>
-                                {{ $loc->is_main ? '🏢' : '☕' }} {{ $loc->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('location_id') <p class="text-rose-400 text-[11px] mt-1">{{ $message }}</p> @enderror
-                </div>
+                    <div>
+                        <label for="username" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                            Username Login <span class="text-rose-400">*</span>
+                        </label>
+                        <input type="text" name="username" id="username" placeholder="cth: outlet_cibeber / kasir_cibeber"
+                            value="{{ old('username') }}" required pattern="[a-zA-Z0-9_.\-]+"
+                            class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-600 font-mono focus:outline-none focus:border-amber-500 transition-all">
+                        <p class="text-[11px] text-zinc-500 mt-1">Login tanpa email. Gunakan huruf, angka, garis bawah (<code class="text-zinc-300">_</code>), titik, atau strip.</p>
+                        @error('username')
+                        <p class="text-rose-400 text-[11px] mt-1">{{ $message }}</p> @enderror
+                    </div>
 
                     <div>
                         <label for="role" class="block text-xs font-semibold text-zinc-300 mb-1.5">
@@ -79,11 +93,11 @@
                         </label>
                         <select name="role" id="role" required
                             class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 transition-all">
-                            <option value="kasir" {{ old('role') == 'kasir' ? 'selected' : '' }}>
-                                Kasir POS &mdash; Khusus POS Outlet Ditugaskan
-                            </option>
                             <option value="admin_outlet" {{ old('role', 'admin_outlet') == 'admin_outlet' ? 'selected' : '' }}>
                                 Admin Outlet &mdash; Khusus WMS Outlet Ditugaskan
+                            </option>
+                            <option value="kasir" {{ old('role') == 'kasir' ? 'selected' : '' }}>
+                                Kasir POS &mdash; Khusus POS Outlet Ditugaskan
                             </option>
                             <option value="admin_gudang" {{ old('role') == 'admin_gudang' ? 'selected' : '' }}>
                                 Admin Gudang &mdash; WMS Gudang Utama &amp; Seluruh Outlet
@@ -97,31 +111,18 @@
                     </div>
 
                     <div>
-                        <label for="location" class="block text-xs font-semibold text-zinc-300 mb-1.5">
+                        <label for="location_id" class="block text-xs font-semibold text-zinc-300 mb-1.5">
                             Lokasi Penugasan <span class="text-rose-400">*</span>
                         </label>
-                        <select name="location" id="location" required
+                        <select name="location_id" id="location_id" required
                             class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500 transition-all">
-                            <option value="Gudang Utama (Pusat)" {{ old('location') == 'Gudang Utama (Pusat)' ? 'selected' : '' }}>
-                                🏢 Gudang Utama (Pusat)
-                            </option>
-                            <option value="Outlet Cibeber" {{ old('location') == 'Outlet Cibeber' ? 'selected' : '' }}>
-                                ☕ Outlet Cibeber
-                            </option>
-                            <option value="Outlet Temu Putih" {{ old('location') == 'Outlet Temu Putih' ? 'selected' : '' }}>
-                                ☕ Outlet Temu Putih
-                            </option>
-                            <option value="Outlet Taman" {{ old('location') == 'Outlet Taman' ? 'selected' : '' }}>
-                                ☕ Outlet Taman
-                            </option>
-                            <option value="Outlet Metro" {{ old('location') == 'Outlet Metro' ? 'selected' : '' }}>
-                                ☕ Outlet Metro
-                            </option>
-                            <option value="Outlet Warnas" {{ old('location') == 'Outlet Warnas' ? 'selected' : '' }}>
-                                ☕ Outlet Warnas
-                            </option>
+                            @foreach($locations as $loc)
+                                <option value="{{ $loc->id }}" data-is-main="{{ $loc->is_main ? '1' : '0' }}" {{ old('location_id') == $loc->id ? 'selected' : '' }}>
+                                    {{ $loc->is_main ? '🏢' : '☕' }} {{ $loc->name }}
+                                </option>
+                            @endforeach
                         </select>
-                        @error('location')
+                        @error('location_id')
                         <p class="text-rose-400 text-[11px] mt-1">{{ $message }}</p> @enderror
                     </div>
 
@@ -185,9 +186,28 @@
 
                 {{-- Tabel --}}
                 <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl overflow-hidden">
-                    <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-white">Daftar Akun Pengguna</h3>
-                        <span class="text-xs text-zinc-500">{{ $users->count() }} terdaftar</span>
+                    <div class="p-4 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-bold text-white">Daftar Akun Pengguna</h3>
+                            <span class="text-xs text-zinc-500">({{ $users->total() ?? $users->count() }} terdaftar)</span>
+                        </div>
+                        <form method="GET" action="{{ route('users.index') }}" class="flex flex-wrap items-center gap-2">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, username, outlet..."
+                                class="bg-zinc-950 border border-zinc-700/60 rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+                            <select name="role" class="bg-zinc-950 border border-zinc-700/60 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                                <option value="">Semua Role</option>
+                                <option value="admin_utama" {{ request('role') === 'admin_utama' ? 'selected' : '' }}>Admin Utama</option>
+                                <option value="admin_gudang" {{ request('role') === 'admin_gudang' ? 'selected' : '' }}>Admin Gudang</option>
+                                <option value="admin_outlet" {{ request('role') === 'admin_outlet' ? 'selected' : '' }}>Admin Outlet</option>
+                                <option value="kasir" {{ request('role') === 'kasir' ? 'selected' : '' }}>Kasir POS</option>
+                            </select>
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700/60">
+                                Filter
+                            </button>
+                            @if(request()->hasAny(['search', 'role']))
+                                <a href="{{ route('users.index') }}" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-xs border border-zinc-700/60">Reset</a>
+                            @endif
+                        </form>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -270,24 +290,40 @@
                                         </td>
 
                                         <td class="py-3.5 px-4 text-right">
-                                            @if($u->id !== auth()->id())
-                                                <form action="{{ route('users.destroy', $u) }}" method="POST"
-                                                    onsubmit="return confirm('Hapus akun {{ addslashes($u->name) }}? Tindakan ini tidak dapat dibatalkan.')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit"
-                                                        class="p-1.5 rounded-lg hover:bg-rose-500/10 text-zinc-600 hover:text-rose-400 transition-all"
-                                                        title="Hapus Pengguna">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
-                                                            viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <span class="text-[11px] text-zinc-700">&mdash;</span>
-                                            @endif
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button type="button"
+                                                    onclick="openEditUserModal(this)"
+                                                    data-id="{{ $u->id }}"
+                                                    data-name="{{ $u->name }}"
+                                                    data-username="{{ $uname }}"
+                                                    data-role="{{ $u->role }}"
+                                                    data-location-id="{{ $u->location_id }}"
+                                                    data-phone="{{ $u->phone ?? '' }}"
+                                                    data-is-active="{{ $u->is_active ? '1' : '0' }}"
+                                                    data-is-self="{{ $u->id === auth()->id() ? '1' : '0' }}"
+                                                    class="p-1.5 rounded-lg hover:bg-amber-500/10 text-zinc-400 hover:text-amber-400 transition-all"
+                                                    title="Edit Akun Pengguna">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                                @if($u->id !== auth()->id())
+                                                    <form action="{{ route('users.destroy', $u) }}" method="POST"
+                                                        onsubmit="return confirm('Hapus akun {{ addslashes($u->name) }}? Tindakan ini tidak dapat dibatalkan.')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit"
+                                                            class="p-1.5 rounded-lg hover:bg-rose-500/10 text-zinc-600 hover:text-rose-400 transition-all"
+                                                            title="Hapus Pengguna">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                            </svg>
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @empty
@@ -316,28 +352,148 @@
         </div>
     </div>
 
+    {{-- Modal Edit Pengguna --}}
+    <div id="editUserModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.65);">
+        <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h3 class="text-sm font-bold text-white">Edit Akun Pengguna</h3>
+                    <p class="text-[11px] text-zinc-400">Ubah username, role, atau outlet penugasan (tanpa email)</p>
+                </div>
+                <button type="button" onclick="closeEditUserModal()" class="text-zinc-400 hover:text-white text-lg font-bold px-2">&times;</button>
+            </div>
+
+            <form id="editUserForm" method="POST" class="space-y-3.5">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="edit_name" class="block text-xs font-semibold text-zinc-300 mb-1">Nama Lengkap</label>
+                    <input type="text" name="name" id="edit_name" required
+                        class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label for="edit_username" class="block text-xs font-semibold text-zinc-300 mb-1">Username Login</label>
+                    <input type="text" name="username" id="edit_username" required pattern="[a-zA-Z0-9_.\-]+"
+                        class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-xs text-zinc-100 font-mono focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit_role" class="block text-xs font-semibold text-zinc-300 mb-1">Hak Akses (Role)</label>
+                        <select name="role" id="edit_role" required
+                            class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                            <option value="admin_outlet">Admin Outlet (WMS)</option>
+                            <option value="kasir">Kasir POS</option>
+                            <option value="admin_gudang">Admin Gudang</option>
+                            <option value="admin_utama">Admin Utama</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="edit_location_id" class="block text-xs font-semibold text-zinc-300 mb-1">Lokasi Penugasan</label>
+                        <select name="location_id" id="edit_location_id" required
+                            class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                            @foreach($locations as $loc)
+                                <option value="{{ $loc->id }}" data-is-main="{{ $loc->is_main ? '1' : '0' }}">
+                                    {{ $loc->is_main ? '🏢' : '☕' }} {{ $loc->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit_phone" class="block text-xs font-semibold text-zinc-300 mb-1">No. Handphone</label>
+                        <input type="text" name="phone" id="edit_phone" placeholder="08xxxxxxxxxx"
+                            class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label for="edit_password" class="block text-xs font-semibold text-zinc-300 mb-1">Kata Sandi Baru <span class="text-zinc-500 font-normal">(opsional)</span></label>
+                        <input type="password" name="password" id="edit_password" placeholder="Kosongkan jika tetap"
+                            class="w-full bg-zinc-950 border border-zinc-700/60 rounded-xl px-3.5 py-2 text-xs text-zinc-100 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1" id="edit_active_wrap">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" name="is_active" id="edit_is_active" value="1" class="w-4 h-4 rounded">
+                    <label for="edit_is_active" class="text-xs font-medium text-zinc-300 cursor-pointer">Akun Aktif (diizinkan login)</label>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800">
+                    <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 <script>
     const roleSelect = document.getElementById('role');
     const locationSelect = document.getElementById('location_id');
 
-    function syncLocationWithRole() {
-        if (!roleSelect || !locationSelect) return;
-        const isOutletRole = ['admin_outlet', 'kasir'].includes(roleSelect.value);
-        const selectedOpt = locationSelect.options[locationSelect.selectedIndex];
+    function syncLocationDropdown(rSelect, lSelect) {
+        if (!rSelect || !lSelect) return;
+        const isOutletRole = ['admin_outlet', 'kasir'].includes(rSelect.value);
+        const selectedOpt = lSelect.options[lSelect.selectedIndex];
         const isMainSelected = selectedOpt?.dataset.isMain === '1';
 
         if (isOutletRole && isMainSelected) {
-            const firstOutlet = Array.from(locationSelect.options).find(o => o.dataset.isMain === '0');
-            if (firstOutlet) locationSelect.value = firstOutlet.value;
+            const firstOutlet = Array.from(lSelect.options).find(o => o.dataset.isMain === '0');
+            if (firstOutlet) lSelect.value = firstOutlet.value;
         } else if (!isOutletRole) {
-            const mainOpt = Array.from(locationSelect.options).find(o => o.dataset.isMain === '1');
-            if (mainOpt) locationSelect.value = mainOpt.value;
+            const mainOpt = Array.from(lSelect.options).find(o => o.dataset.isMain === '1');
+            if (mainOpt) lSelect.value = mainOpt.value;
         }
     }
 
     if (roleSelect && locationSelect) {
-        roleSelect.addEventListener('change', syncLocationWithRole);
-        syncLocationWithRole();
+        roleSelect.addEventListener('change', () => syncLocationDropdown(roleSelect, locationSelect));
+        const hasOldLocation = {{ old('location_id') ? 'true' : 'false' }};
+        if (!hasOldLocation) {
+            syncLocationDropdown(roleSelect, locationSelect);
+        }
+    }
+
+    const editRoleSelect = document.getElementById('edit_role');
+    const editLocationSelect = document.getElementById('edit_location_id');
+    if (editRoleSelect && editLocationSelect) {
+        editRoleSelect.addEventListener('change', () => syncLocationDropdown(editRoleSelect, editLocationSelect));
+    }
+
+    function openEditUserModal(btn) {
+        const user = btn.dataset;
+        const modal = document.getElementById('editUserModal');
+        const form = document.getElementById('editUserForm');
+        form.action = `{{ url('/users') }}/${user.id}`;
+
+        document.getElementById('edit_name').value = user.name || '';
+        document.getElementById('edit_username').value = user.username || '';
+        document.getElementById('edit_role').value = user.role === 'admin' ? 'admin_utama' : (user.role || 'admin_outlet');
+        if (user.locationId) {
+            document.getElementById('edit_location_id').value = String(user.locationId);
+        }
+        document.getElementById('edit_phone').value = user.phone || '';
+        document.getElementById('edit_password').value = '';
+        document.getElementById('edit_is_active').checked = user.isActive === '1';
+        document.getElementById('edit_active_wrap').style.display = user.isSelf === '1' ? 'none' : 'flex';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeEditUserModal() {
+        const modal = document.getElementById('editUserModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
     }
 
     document.getElementById('addUserForm').addEventListener('submit', function() {

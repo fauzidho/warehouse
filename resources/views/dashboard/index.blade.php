@@ -7,8 +7,13 @@
 @section('content')
 @php
     $curUser = auth()->user();
-    $isAdminGudang = in_array($curUser->role, ['admin', 'admin_gudang']);
-    $roleName = $isAdminGudang ? 'Admin Gudang (Akses Seluruh Lokasi)' : 'Admin Outlet';
+    $isAdminGudang = $curUser->isAdmin();
+    $roleName = match ($curUser->role) {
+        'admin_utama', 'admin' => 'Admin Utama (Super Admin)',
+        'admin_gudang' => 'Admin Gudang (Akses Seluruh Lokasi)',
+        'kasir' => 'Kasir POS',
+        default => 'Admin Outlet',
+    };
     $locationName = $curUser->location ?? ($isAdminGudang ? 'Gudang Utama & 5 Outlet' : 'Outlet Cibeber');
 @endphp
 
